@@ -33,19 +33,22 @@ const result = await build({
             .replaceAll('+ ".jpg)"', '] + ")"')
             .replace(/\+\s*"\.jpg\)"/g, '] + ")"');
         if (id.endsWith("/src/main.tsx"))
-          return code
-            .replaceAll("localStorage.current", "prefs.current")
-            .replaceAll(
-              'fetch("/api/v1/profiles',
-              'profileRequest("/api/v1/profiles',
-            )
-            .replace('"/" +\n            (source', "pictures[(source")
-            .replace(' +\n            ".jpg"', "]")
-            .replace(
-              '"/brand.svg"',
-              JSON.stringify(image("brand.svg", "svg+xml")),
-            )
-            .replace("location.host", '"Offline simulator"');
+          return (
+            'import { prefs, profileRequest } from "./offlineProfiles";\n' +
+            code
+              .replaceAll("localStorage.current", "prefs.current")
+              .replaceAll(
+                'fetch("/api/v1/profiles',
+                'profileRequest("/api/v1/profiles',
+              )
+              .replace('"/" +\n            (source', "pictures[(source")
+              .replace(' +\n            ".jpg"', "]")
+              .replace(
+                '"/brand.svg"',
+                JSON.stringify(image("brand.svg", "svg+xml")),
+              )
+              .replace("location.host", '"Offline simulator"')
+          );
       },
     },
   ],
@@ -60,11 +63,6 @@ const html = fs
     /<script .+<\/script>/,
     () => `<script>
 const pictures=${JSON.stringify(images)};
-let prefs={};try{prefs=JSON.parse(localStorage.oneManShowOffline||'{}')}catch{}
-async function profileRequest(url,options){
- if(options){prefs.profiles??={};prefs.profiles[url.split('/').pop()]=JSON.parse(options.body);try{localStorage.oneManShowOffline=JSON.stringify(prefs)}catch{}}
- return {ok:true,json:async()=>prefs.profiles||{}}
-}
 ${js.replaceAll("</script", "<\\/script")}</script>`,
   );
 fs.writeFileSync("../docs/OneManShow.html", html);
