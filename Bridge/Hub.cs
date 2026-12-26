@@ -1,0 +1,115 @@
+using System.Net.WebSockets;
+using System.Threading.Channels;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+public class Hub(Dictionary<string, IMediaAdapter> devices, bool demo)
+{
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    class Peer(WebSocket socket, string key)
+    {
+        public readonly string Key = key;
+        public readonly WebSocket Socket = socket;
+        public readonly Channel<byte[]> Out = Channel.CreateBounded<byte[]>(128);
+        public long Beat = Environment.TickCount64;
+        public void Push(object message)
+        {
+            if (!Out.Writer.TryWrite(JsonSerializer.SerializeToUtf8Bytes(message, Json))) Socket.Abort();
+        }
+    }
+    readonly object gate = new();
+    readonly List<Peer> peers = [];
+    readonly HashSet<string> seen = [];
+    readonly Queue<string> recent = [];
+    Peer? owner;
+    CancellationTokenSource lease = new();
+    long revision;
+    bool initialized;
+    void Assign(Peer? peer)
+    {
+        lease.Cancel(); lease.Dispose(); lease = new();
+        owner = peer;
+        if (peer != null) peer.Beat = Environment.TickCount64;
+        foreach (var p in peers) p.Push(new { type = "role", active = p == owner, available = owner == null });
+    }
+    public void Revoke(string key)
+    {
+        lock (gate) foreach (var p in peers.Where(p => p.Key == key).ToArray())
+        {
+            if (p == owner) Assign(null);
+            p.Socket.Abort();
+        }
+    }
+    public bool CanEdit(string key) { lock (gate) return owner?.Key == key; }
+    public async Task Start(CancellationToken token)
+    {
+        foreach (var d in devices.Values)
+        {
+            d.Changed += s =>
+            {
+                lock (gate)
+                {
+                    ++revision;
+                    foreach (var p in peers) p.Push(new { type = "delta", revision, device = s });
+                }
+            };
+            _ = Task.Run(() => d.Run(token), token);
+        }
+        while (!token.IsCancellationRequested)
+        {
+            await Task.Delay(300, token);
+            lock (gate) if (owner != null && Environment.TickCount64 - owner.Beat > 3000) Assign(null);
+        }
+    }
+    public async Task Handle(WebSocket socket, string key, CancellationToken ct)
+    {
+        Peer p = new(socket, key);
+        lock (gate)
+        {
+            peers.Add(p);
+            p.Push(new { type = "snapshot", demo, revision, devices = devices.Values.Select(d => d.State).ToArray() });
+            if (!initialized || owner == null && peers.Count == 1) { initialized = true; Assign(p); }
+            else p.Push(new { type = "role", active = false, available = owner == null });
+        }
+        using var life = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var sender = Task.Run(async () =>
+        {
+            try { await foreach (var b in p.Out.Reader.ReadAllAsync(life.Token)) await socket.SendAsync(b, WebSocketMessageType.Text, true, life.Token); }
+            finally { life.Cancel(); }
+        });
+        try
+        {
+            while (socket.State == WebSocketState.Open)
+            {
+                string json = await Wire.Read(socket, life.Token);
+                var msg = JsonNode.Parse(json)!;
+                var type = msg["type"]?.ToString();
+                lock (gate)
+                {
+                    if (type == "ping") { p.Beat = Environment.TickCount64; p.Push(new { type = "pong" }); continue; }
+                    if (type == "take") { Assign(p); continue; }
+                    if (p != owner) { p.Push(new { type = "error", error = "Read-only session" }); continue; }
+                    var c = JsonSerializer.Deserialize<Command>(json, Json)!;
+                    if (type != "command" || string.IsNullOrEmpty(c.Id) || !devices.TryGetValue(c.Device, out var adapter) || !seen.Add(c.Id))
+                    {
+                        p.Push(new { type = "error", id = c.Id, error = "Duplicate or invalid command" }); continue;
+                    }
+                    recent.Enqueue(c.Id); if (recent.Count > 2048) seen.Remove(recent.Dequeue());
+                    _ = Dispatch(p, adapter, c, lease.Token);
+                }
+            }
+        }
+        catch (Exception e) when (e is IOException or JsonException or WebSocketException or OperationCanceledException or ArgumentException or InvalidOperationException) { }
+        finally
+        {
+            lock (gate) { peers.Remove(p); if (owner == p) Assign(null); }
+            life.Cancel(); p.Out.Writer.TryComplete();
+            try { await sender; } catch (OperationCanceledException) { } catch (WebSocketException) { }
+        }
+    }
+    static async Task Dispatch(Peer p, IMediaAdapter adapter, Command c, CancellationToken ct)
+    {
+        try { await adapter.Execute(c, ct); p.Push(new { type = "sent", id = c.Id }); }
+        catch (Exception) { p.Push(new { type = "error", id = c.Id, error = "Command unavailable. Check device status." }); }
+    }
+}
