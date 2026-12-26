@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+<PropertyGroup><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><AssemblyName>OneManShow.Bridge</AssemblyName></PropertyGroup>
+<ItemGroup>
+<PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.4"/>
+<PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.2"/>
+<PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.4"/>
+<PackageReference Include="QRCoder" Version="1.6.0"/>
+<PackageReference Include="Zeroconf" Version="3.7.16"/>
+</ItemGroup>
+<PropertyGroup Condition="Exists('$(AtemInterop)')"><DefineConstants>$(DefineConstants);ATEM</DefineConstants></PropertyGroup>
+<ItemGroup Condition="Exists('$(AtemInterop)')"><Reference Include="BMDSwitcherAPI"><HintPath>$(AtemInterop)</HintPath></Reference></ItemGroup>
+</Project>
