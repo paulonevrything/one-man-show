@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Bridge/Bridge.csproj" />
+  <Project Path="tests/tests.csproj" />
+  <Project Path="Tray/Tray.csproj" />
+</Solution>
