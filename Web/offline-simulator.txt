@@ -1,0 +1,39 @@
+const nav=['previous','next','previousItem','nextItem']
+const titles=['Amazing Grace','Welcome','Announcements','Closing Prayer']
+const lines=['Amazing grace! How sweet the sound','That saved a wretch like me!','I once was lost, but now am found,','Was blind, but now I see.','’Twas grace that taught my heart to fear,','And grace my fears relieved.']
+const refs=['John 3:16','Psalm 23:1','Romans 8:28','Psalm 46:10']
+const verses=['For God so loved the world, that he gave his only begotten Son…','The LORD is my shepherd; I shall not want.','And we know that all things work together for good to them that love God…','Be still, and know that I am God.']
+const inputs=(names:string[])=>names.map((name,i)=>({name,id:String(i+1)}))
+const common={status:'Connected',program:'1',preview:'2',controls:['inputs','cut','auto']}
+export function connect(){
+set({active:true,ready:true,demo:true,devices:{
+atem:{...common,id:'atem',inputs:inputs(['Wide','Pulpit','Keys','Guitar'])},
+vmix:{...common,id:'vmix',inputs:inputs(['ATEM','Slides','Playback','Audience']),recording:false,streaming:false,controls:[...common.controls,'record','stream','fadeBlack']},
+easy:{id:'easy',status:'Connected',controls:[...nav,'black','clear','play','pause'],title:titles[0],slide:1,total:6,text:lines[0]},
+free:{id:'free',status:'Connected',controls:[...nav,'listen','scripture','verseNext','versePrevious'],listening:false,title:refs[0],slide:1,total:4,text:verses[0]}
+}})
+}
+export function take(){}
+const items={free:0,easy:0}
+export function send(id:Id,a:string,v?:string,preview=false){
+const devices=useBridge.getState().devices
+const d={...devices[id]}
+switch(a){
+case 'inputs': d[preview?'preview':'program']=v; break
+case 'cut':case 'auto':[d.preview,d.program]=[d.program,d.preview];break
+case 'record': d.recording=v==='start';break
+case 'stream': d.streaming=v==='start';break
+case 'listen': d.listening=v==='start';break
+case 'black':case 'fadeBlack':d.black=!d.black;break
+case 'clear':d.clear=!d.clear;break
+case 'play':case 'pause':d.text=a==='play'?'Playing':'Paused';break
+case 'scripture':d.title=v;d.text='Scripture reference selected';break
+default:
+if(a.endsWith('Item')){items[id]=Math.min(3,Math.max(0,items[id]+(a==='nextItem'?1:-1)));d.slide=1}
+else d.slide=Math.min(d.total,Math.max(1,d.slide+(['next','verseNext'].includes(a)?1:-1)))
+const item=items[id],idx=(item+d.slide-1)%4
+d.title=id==='free'?refs[idx]:titles[item]
+d.text=id==='free'?verses[idx]:item?d.title+' · '+d.slide:lines[d.slide-1]
+}
+set({devices:{...devices,[id]:d}})
+}
