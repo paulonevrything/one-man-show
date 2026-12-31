@@ -71,7 +71,7 @@ public abstract class TcpAdapter(string id, string[] actions, Endpoint endpoint)
     protected abstract Task Poll(CancellationToken ct);
 }
 
-public class VmixAdapter(Endpoint ep) : TcpAdapter("vmix", Vmix, ep)
+public class VmixAdapter(Endpoint ep) : TcpAdapter("vmix", [.. Vmix,"overlayIn","overlayOut","overlayPreview"], ep)
 {
     protected override Task Hello(CancellationToken ct) => Write("SUBSCRIBE TALLY", ct);
     protected override async Task Poll(CancellationToken ct)
@@ -100,6 +100,8 @@ public class VmixAdapter(Endpoint ep) : TcpAdapter("vmix", Vmix, ep)
             }
             else if (parts[0] == "TALLY" && parts.Length == 3 && State.Inputs is { } inputs)
             {
+                // Overlay layers can light multiple tallies. Only XML identifies the buses then.
+                if (parts[2].Count(x => x == '1') > 1 || parts[2].Count(x => x == '2') > 1) continue;
                 var p = parts[2].IndexOf('1'); var v = parts[2].IndexOf('2');
                 Change(s => s with { Program = inputs.ElementAtOrDefault(p)?.Id ?? s.Program, Preview = inputs.ElementAtOrDefault(v)?.Id ?? s.Preview });
             }
@@ -112,10 +114,17 @@ public class VmixAdapter(Endpoint ep) : TcpAdapter("vmix", Vmix, ep)
         var inputs = nodes.Select(i => new Source((string)i.Attribute("key")!, (string?)i.Attribute("title") ?? i.Value, (string?)i.Attribute("type"))).ToArray();
         string? Key(string name) => nodes.FirstOrDefault(i => (string?)i.Attribute("number") == root.Element(name)?.Value)?.Attribute("key")?.Value;
         bool? Flag(string name) => bool.TryParse(root.Element(name)?.Value, out var b) ? b : null;
+        var overlays = root.Element("overlays")?.Elements("overlay")
+            .Where(o => (string?)o.Attribute("number") is "1" or "2" or "3" or "4" or "5")
+            .Select(o => new OverlayChannel((int)o.Attribute("number")!,
+                nodes.FirstOrDefault(n => (string?)n.Attribute("number") == o.Value)?.Attribute("key")?.Value,
+                bool.TryParse((string?)o.Attribute("preview"), out var preview) && preview))
+            .ToArray() ?? [];
         return s with
         {
             Status = "Connected",
             Inputs = s.Inputs?.SequenceEqual(inputs) == true ? s.Inputs : inputs,
+            Overlays = s.Overlays?.SequenceEqual(overlays) == true ? s.Overlays : overlays,
             Program = Key("active"),
             Preview = Key("preview"),
             Recording = Flag("recording"),
@@ -125,8 +134,25 @@ public class VmixAdapter(Endpoint ep) : TcpAdapter("vmix", Vmix, ep)
     }
     internal Task Snapshot(Guid key, string path, CancellationToken ct) =>
         Write($"FUNCTION SnapshotInput Input={key:D}&Value={Uri.EscapeDataString(path)}", ct);
+    public static string OverlayFunction(DeviceState state, Command c)
+    {
+        var parts = c.Value?.Split(':', 2);
+        if (parts is not [var number, var key] || number is not ("1" or "2" or "3" or "4" or "5")
+            || state.Overlays?.FirstOrDefault(o => o.Number.ToString() == number) is not { } channel
+            || state.Inputs?.Any(i => i.Id == key) != true)
+            throw new ArgumentException("Invalid overlay or input");
+        var input = " Input=" + Uri.EscapeDataString(key);
+        return c.Action switch
+        {
+            "overlayIn" => $"OverlayInput{number}In" + input,
+            "overlayPreview" => $"PreviewOverlayInput{number}" + input,
+            "overlayOut" when channel.Input == key => $"OverlayInput{number}Out",
+            _ => throw new ArgumentException("Overlay changed or unavailable")
+        };
+    }
     protected override Task Send(Command c, CancellationToken ct) => Write("FUNCTION " + (c.Action switch
     {
+        "overlayIn" or "overlayOut" or "overlayPreview" => OverlayFunction(State,c),
         "inputs" => (c.Bus == "preview" ? "PreviewInput" : "Cut") + " Input=" + Uri.EscapeDataString(c.Value!),
         "record" => (c.Value == "start" ? "Start" : "Stop") + "Recording",
         "stream" => (c.Value == "start" ? "Start" : "Stop") + "Streaming",
@@ -213,13 +239,13 @@ public class EasyAdapter(Endpoint ep, string uid) : TcpAdapter("easy", [.. Easy,
             return;
         }
         await Action(c.Action switch
-    {
-        "next" => "nextSlide",
-        "previous" => "prevSlide",
-        "nextItem" => "nextSchedule",
-        "previousItem" => "prevSchedule",
-        "play" => "Play",
-        _ => "Pause"
+        {
+            "next" => "nextSlide",
+            "previous" => "prevSlide",
+            "nextItem" => "nextSchedule",
+            "previousItem" => "prevSchedule",
+            "play" => "Play",
+            _ => "Pause"
         }, ct);
     }
 }

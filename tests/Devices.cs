@@ -39,6 +39,30 @@ public class Devices
         Assert.Equal("a", s.Program); Assert.Equal("b", s.Preview);
     }
     [Fact]
+    public void VmixRoutesOnlyAvailableOverlaysAndKnownInputs()
+    {
+        var state = VmixAdapter.Parse("""
+            <vmix><inputs><input number="1" key="a"/><input number="2" key="b"/></inputs>
+            <overlays><overlay number="1"/><overlay number="2"/><overlay number="3"/>
+            <overlay number="4" preview="True">1</overlay><overlay number="5">2</overlay>
+            <overlay number="6"/></overlays></vmix>
+            """,new("vmix","Offline",Adapter.Vmix));
+        string Route(string action,string value) => VmixAdapter.OverlayFunction(state,new("1","vmix",action,value));
+        Assert.Equal(5,state.Overlays!.Length);
+        Assert.True(state.Overlays[3].Preview);
+        Assert.Equal("b",state.Overlays[4].Input);
+        for (int n=1;n<=5;n++)
+        {
+            Assert.Equal($"OverlayInput{n}In Input=a",Route("overlayIn",$"{n}:a"));
+            Assert.Equal($"PreviewOverlayInput{n} Input=b",Route("overlayPreview",$"{n}:b"));
+        }
+        Assert.Equal("OverlayInput5Out",Route("overlayOut","5:b"));
+        Assert.Throws<ArgumentException>(()=>Route("overlayOut","5:a"));
+        Assert.Throws<ArgumentException>(()=>Route("overlayIn","6:a"));
+        Assert.Throws<ArgumentException>(()=>Route("overlayIn","1:missing"));
+    }
+
+    [Fact]
     public void ProfilesPersist()
     {
         var path = Path.GetTempFileName();
