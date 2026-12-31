@@ -1,5 +1,9 @@
 # StageBraid website
 
+## GitHub Pages
+
+Run `node website/build.mjs --pages` with the Windows ZIP in `out/`, or pass the ZIP path before `--pages`. Publish only the contents of `out/pages/` to the root of the `gh-pages` branch, including `.nojekyll`. The site links directly to the latest GitHub release. Keep the asset names `StageBraid-Setup.exe` and `StageBraid-win-x64.zip` when publishing updates.
+
 ## Search and hosting
 
 Set the environment variable `SITE_URL` to the final public HTTPS URL, including any subdirectory, before building. For example, in PowerShell run `$env:SITE_URL = 'https://example.org/show/'` with your actual URL, then `./build.ps1`. In GitHub Actions set the repository variable `SITE_URL`. Run `node --test website/pages.test.mjs` to check the generated pages.

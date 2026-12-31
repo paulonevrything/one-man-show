@@ -58,6 +58,9 @@ test("Hosted pages, local previews and support links", (t) => {
     ["[Bug]", "[Feature]", "[Question]"],
   );
   for (const draft of drafts) assert.ok(draft.get("body").includes("###"));
+  const installer = "https://github.com/paulonevrything/stagebraid/releases/latest/download/StageBraid-Setup.exe";
+  generate(template, dir, base, installer);
+  assert.ok(read("index.html").includes('"downloadUrl":"' + installer + '"'));
   generate(template, dir, "");
   assert.ok(!existsSync(join(dir, "sitemap.xml")));
   for (const file of files) assert.ok(!read(file).includes(base));

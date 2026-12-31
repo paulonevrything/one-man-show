@@ -90,7 +90,7 @@ function siteRoot(value) {
   if (!u.pathname.endsWith("/")) u.pathname += "/";
   return u;
 }
-function metadata(g, base) {
+function metadata(g, base, downloadURL) {
   const title = g.slug ? g.title + " | StageBraid" : g.title;
   const url = base ? new URL(path(g), base).href : undefined;
   const image = base ? new URL("dashboard.png", base).href : undefined;
@@ -113,9 +113,9 @@ function metadata(g, base) {
           operatingSystem: "Windows x64",
           offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
           sameAs: repo,
-          downloadUrl: base
+          downloadUrl: downloadURL ?? (base
             ? new URL("StageBraid-win-x64.zip", base).href
-            : undefined,
+            : undefined),
         }),
   };
   return (
@@ -154,7 +154,7 @@ function metadata(g, base) {
     "</script>"
   );
 }
-export function generate(template, dir, siteURL) {
+export function generate(template, dir, siteURL, downloadURL) {
   const base = siteRoot(siteURL);
   const write = (name, body) => writeFileSync(dir + "/" + name, body);
   const page = template
@@ -162,7 +162,7 @@ export function generate(template, dir, siteURL) {
     .replace("{{feedback}}", feedback);
   write(
     "index.html",
-    page.replace("{{metadata}}", () => metadata(home, base)),
+    page.replace("{{metadata}}", () => metadata(home, base, downloadURL)),
   );
   for (const g of guides) {
     const steps = g.steps

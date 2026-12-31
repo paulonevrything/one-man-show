@@ -1,10 +1,13 @@
-import { copyFileSync, readFileSync, mkdirSync, statSync, rmSync } from "node:fs";
+import { copyFileSync, readFileSync, mkdirSync, statSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { generate } from "./pages.mjs";
 
 process.chdir(fileURLToPath(new URL("../", import.meta.url)));
 const zip = "StageBraid-win-x64.zip";
-const installer = process.argv.includes("--installer");
+const pages = process.argv.includes("--pages");
+const output = pages ? "out/pages" : "out/site";
+const release = pages ? "https://github.com/paulonevrything/stagebraid/releases/latest/download/" : "";
+const installer = pages || process.argv.includes("--installer");
 const portable = process.argv.includes("--requires-runtime");
 const archive =
   process.argv[2] && !process.argv[2].startsWith("--")
@@ -34,7 +37,8 @@ const rows = readFileSync("README.md", "utf8")
 const page = readFileSync("website/index.html", "utf8")
   .replace("{{size}}", size)
   .replace("{{requirements}}", requirements)
-  .replace("{{installer}}", installer ? '<a download href="StageBraid-Setup.exe">Download Windows installer ↓</a>' : "")
+  .replace('href="' + zip + '"', 'href="' + release + zip + '"')
+  .replace("{{installer}}", installer ? '<a class="btn" download href="' + release + 'StageBraid-Setup.exe">Download Windows installer ↓</a>' : "")
   .replace("{{integrations}}", () =>
     rows.length
       ? "<details><summary>Integration requirements</summary>" +
@@ -42,11 +46,12 @@ const page = readFileSync("website/index.html", "utf8")
         "</details>"
       : "",
   );
-mkdirSync("out/site", { recursive: true });
-if (installer) copyFileSync("out/StageBraid-Setup.exe", "out/site/StageBraid-Setup.exe");
+mkdirSync(output, { recursive: true });
+if (pages) writeFileSync(output + "/.nojekyll", "");
+else if (installer) copyFileSync("out/StageBraid-Setup.exe", "out/site/StageBraid-Setup.exe");
 else rmSync("out/site/StageBraid-Setup.exe", {force:true});
 for (const [dest, source] of Object.entries({
-  [zip]: archive,
+  ...(pages ? {} : { [zip]: archive }),
   "StageBraid.html": "docs/StageBraid.html",
   "dashboard.png": "docs/dashboard.png",
   "brand.svg": "Web/public/brand.svg",
@@ -56,5 +61,6 @@ for (const [dest, source] of Object.entries({
   "site.css": "website/site.css",
   "updates.js": "website/updates.js",
 }))
-  copyFileSync(source, "out/site/" + dest);
-generate(page, "out/site", process.env.SITE_URL);
+  copyFileSync(source, output + "/" + dest);
+generate(page, output, pages ? "https://paulonevrything.github.io/stagebraid/" : process.env.SITE_URL,
+  pages ? release + "StageBraid-Setup.exe" : undefined);
