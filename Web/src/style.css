@@ -669,12 +669,21 @@ fieldset {
   line-height: 27px;
   padding: 0 7px;
 }
-@container (min-width:430px) and (max-width:950px) {
-  .manyInputs:is([data-count="5"], [data-count="6"]) {
+@container (min-width:430px) {
+  .manyInputs[data-count="5"] {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .manyInputs[data-count="5"] .input {
+    grid-column: span 2;
+  }
+  .manyInputs[data-count="5"] .input:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  .manyInputs[data-count="6"] {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@container (min-width:560px) and (max-width:1250px) {
+@container (min-width:560px) {
   .manyInputs:is([data-count="7"], [data-count="8"]) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
