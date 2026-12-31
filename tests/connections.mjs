@@ -12,18 +12,43 @@ const dir = await mkdtemp(join(tmpdir(), "oms-connections-"));
 const host = "127.0.0.1";
 const counts = { easy: 0, vmix: 0 };
 const servers = [];
+const functions = [], takes = [], devices = {};
 async function listen(id) {
   const server = createServer(socket => {
     counts[id]++;
     socket.on("error", () => {});
+    let buffer = "";
+    socket.setEncoding("utf8");
     socket.on("data", data => {
-      if (id === "vmix" && data.toString().includes("XML")) {
-        const xml = '<vmix><inputs><input number="1" key="camera" title="Test feed"/></inputs></vmix>\r\n';
+      buffer += data;
+      const lines = buffer.split("\r\n");
+      buffer = lines.pop();
+      for (const line of lines) receive(line);
+    });
+    function receive(line) {
+      if (id === "vmix" && line === "XML") {
+        const xml = '<vmix><inputs><input number="1" key="camera" title="Test feed"/></inputs><overlays><overlay number="5">1</overlay></overlays></vmix>\r\n';
         socket.write("XML " + Buffer.byteLength(xml) + "\r\n" + xml);
       }
-      if (id === "easy" && data.toString().includes('"connect"'))
-        socket.write('{"action":"paired"}\r\n');
-    });
+      if (line.startsWith("FUNCTION ")) functions.push(line);
+      if (id !== "easy") return;
+      const msg = JSON.parse(line);
+      const reply = obj => socket.write(JSON.stringify(obj)+"\r\n");
+      if (msg.action === "connect") {
+        reply({action:"paired"});
+        reply({action:"status",schedulerev:"42",liverev:"0",rectype:1,permissions:1,requestrev:"93"});
+      }
+      if (msg.action === "GetScheduleData") {
+        const list = Buffer.alloc(72);
+        list[0]=1; list[4]=42; list[12]=7; list[28]=2;
+        list[40]=10; list[48]=1; list[56]=11; list[64]=1;
+        reply({action:"ScheduleData", size:list.length});
+        socket.write(list);
+      }
+      if (msg.action === "getSlideInfo")
+        reply({...msg,action:"slideInfo",title:"Test",content:"Slide "+msg.slide_rowid});
+      if (msg.action === "status") takes.push(msg);
+    }
   });
   servers.push(server);
   server.listen(0, host);
@@ -58,6 +83,8 @@ async function start() {
   let active = false;
   ws.onmessage = ({data}) => {
     const msg = JSON.parse(data);
+    if (msg.type === "snapshot") for (const d of msg.devices) devices[d.id] = d;
+    if (msg.type === "delta") devices[msg.device.id] = msg.device;
     if (msg.type === "connections") settings = msg;
     if (msg.type === "role") active = msg.active;
     if (msg.type === "error") assert.fail(msg.error);
@@ -65,8 +92,8 @@ async function start() {
   await until(() => settings && active);
   pulse = setInterval(() => ws.send('{"type":"ping"}'), 700);
 }
-function command(device, action, value) {
-  ws.send(JSON.stringify({ type: "command", id: String(++serial), device, action, value }));
+function command(device, action, value, bus="program") {
+  ws.send(JSON.stringify({ type: "command", id: String(++serial), device, action, value, bus }));
 }
 async function stop() {
   clearInterval(pulse);
@@ -84,6 +111,20 @@ try {
   await start();
   await until(() => counts.easy === 1 && counts.vmix === 1);
   assert.deepEqual(settings.startup, { easy: true, vmix: true });
+  await until(() => devices.easy?.schedule?.[0]?.title && devices.vmix?.overlays?.length);
+  command("easy","browseSlides","7");
+  await until(() => devices.easy.browsing?.slides[1].ready);
+  assert.equal(devices.easy.browsing.slides[1].text,"Slide 11");
+  assert.equal(takes.length,0);
+  command("easy","takeSlide","42:7:11");
+  await until(() => takes.length === 1);
+  assert.deepEqual([takes[0].pres_rowid,takes[0].slide_rowid,takes[0].requestrev],[7,11,"93"]);
+  command("vmix","inputs","camera","preview");
+  for (const action of ["overlayPreview","overlayIn","overlayOut"]) command("vmix",action,"5:camera");
+  await until(() => functions.length === 4);
+  assert.deepEqual(functions,["FUNCTION PreviewInput Input=camera","FUNCTION PreviewOverlayInput5 Input=camera",
+    "FUNCTION OverlayInput5In Input=camera","FUNCTION OverlayInput5Out"]);
+  console.log("Passed schedule browse, direct slide selection, preview and overlay routing");
   if (process.platform === "win32") {
     const assign = async (slot, source) => (await fetch(base + "/api/v1/video/mini/" + slot, {
       method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify({source})
