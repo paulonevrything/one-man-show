@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Motion } from "./Motion";
 import { mixerInputs } from "./mixer";
+import { OverlayRack } from "./OverlayRack";
 import {
   ChevronRight,
   ChevronLeft,
@@ -410,7 +411,18 @@ export function Card({
       ) : (
         <fieldset disabled={disabled || !ok}>
           {switcher ? (
-            p.controls.includes("inputs") && <Inputs p={p} d={d} demo={demo} />
+            p.controls.includes("inputs") && (
+              <>
+                <Inputs p={p} d={d} demo={demo} />
+                {!demo && p.id === "vmix" && d && ok && (
+                  <OverlayRack
+                    key={localStorage.current || "default"}
+                    d={d}
+                    panel={p}
+                  />
+                )}
+              </>
+            )
           ) : !demo && (p.id === "easy" || p.id === "free") && ok && d ? (
             p.id === "easy" && scheduleOpen ? (
               <div className="scheduleView">
