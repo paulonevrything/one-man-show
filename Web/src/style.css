@@ -622,6 +622,68 @@ fieldset {
 .mixerGrid[data-count="1"] {
   grid-template-columns: 1fr;
 }
+.inputPicker {
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--edge);
+}
+.inputPicker summary {
+  cursor: pointer;
+  color: var(--color);
+  font-weight: 600;
+  padding: 6px 0;
+}
+.inputPicker .row {
+  justify-content: space-between;
+}
+.inputPicker label {
+  display: grid;
+  grid-template-columns: 20px 24px 1fr;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  cursor: pointer;
+}
+.inputPicker input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--mint);
+}
+.inputPicker span,
+.hiddenTally {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hiddenTally {
+  color: var(--mint);
+  flex: none;
+}
+.inputs.manyInputs {
+  grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
+  grid-auto-rows: minmax(116px, 1fr);
+  gap: 8px;
+}
+.manyInputs .input span {
+  line-height: 27px;
+  padding: 0 7px;
+}
+@container (min-width:430px) and (max-width:950px) {
+  .manyInputs:is([data-count="5"], [data-count="6"]) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (min-width:560px) and (max-width:1250px) {
+  .manyInputs:is([data-count="7"], [data-count="8"]) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container (min-width:270px) and (max-width:429px) {
+  .inputs.manyInputs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @container (max-width: 670px) {
   .mixerGrid[data-count="2"] {
     grid-template-columns: 1fr;

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Motion } from "./Motion";
+import { mixerInputs } from "./mixer";
 import {
   ChevronRight,
   ChevronLeft,
@@ -273,6 +274,50 @@ export function Card({
       </div>
       {edit ? (
         <div className="editor">
+          {!demo && p.id === "vmix" && d?.inputs && (
+            <details className="inputPicker" open>
+              <summary>
+                vMix inputs · {mixerInputs(d.inputs, p.hiddenInputs)?.length} of{" "}
+                {d.inputs.length} shown
+              </summary>
+              <div className="row">
+                <small>New inputs appear automatically.</small>
+                <button
+                  className="mode"
+                  onClick={() =>
+                    change({
+                      ...p,
+                      hiddenInputs: [],
+                      controls: [...new Set(["inputs", ...p.controls])],
+                    })
+                  }
+                >
+                  Show all
+                </button>
+              </div>
+              {d.inputs.map((input, index) => (
+                <label key={input.id}>
+                  <input
+                    type="checkbox"
+                    checked={!p.hiddenInputs?.includes(input.id)}
+                    onChange={(e) =>
+                      change({
+                        ...p,
+                        controls: e.target.checked
+                          ? [...new Set(["inputs", ...p.controls])]
+                          : p.controls,
+                        hiddenInputs: e.target.checked
+                          ? p.hiddenInputs?.filter((id) => id !== input.id)
+                          : [...(p.hiddenInputs ?? []), input.id],
+                      })
+                    }
+                  />
+                  <small>{index + 1}</small>
+                  <span>{p.labels["#" + input.id] || input.name}</span>
+                </label>
+              ))}
+            </details>
+          )}
           <div className="row">
             <Search />
             <input
@@ -583,46 +628,82 @@ function InputPreview({ id, kind }: { id: string; kind?: string }) {
 }
 function Inputs({ p, d, demo }: { p: Panel; d?: Device; demo: boolean }) {
   const realMixer = !demo && (p.id === "vmix" || p.id === "atem");
+  const vmix = realMixer && p.id === "vmix";
+  const inputs = mixerInputs(d?.inputs, vmix ? p.hiddenInputs : undefined);
+  const hidden =
+    vmix &&
+    d?.inputs?.filter(
+      (i) =>
+        p.hiddenInputs?.includes(i.id) &&
+        (d.program === i.id || d.preview === i.id),
+    );
   return (
-    <div
-      className={"inputs" + (realMixer ? " mixerGrid" : "")}
-      data-count={d?.inputs?.length}
-    >
-      {d?.inputs?.map((i, n) => {
-        const live = d.program === i.id,
-          prev = d.preview === i.id;
-        return (
-          <button
-            key={i.id}
-            className={"input " + (live ? "live" : prev ? "cue" : "")}
-            onClick={() => send(p.id, "inputs", i.id, p.preview)}
-          >
-            <div
-              style={
-                demo
-                  ? {
-                      backgroundImage:
-                        "url(/" + images[p.id as "atem" | "vmix"][n] + ".jpg)",
-                    }
-                  : {}
-              }
+    <>
+      {hidden && hidden.length > 0 && (
+        <small className="hiddenTally">
+          {hidden
+            .map(
+              (i) =>
+                (d?.program === i.id ? "LIVE" : "PVW") +
+                " · " +
+                (p.labels["#" + i.id] || i.name),
+            )
+            .join("  /  ")}
+        </small>
+      )}
+      <div
+        className={
+          "inputs" +
+          (realMixer ? " mixerGrid" : "") +
+          (vmix && (inputs?.length ?? 0) >= 5 ? " manyInputs" : "")
+        }
+        data-count={inputs?.length}
+      >
+        {inputs?.length === 0 && (
+          <small>
+            {d?.inputs?.length
+              ? "Choose vMix inputs in Edit dashboard."
+              : "Waiting for inputs…"}
+          </small>
+        )}
+        {inputs?.map((i, n) => {
+          const live = d?.program === i.id,
+            prev = d?.preview === i.id;
+          return (
+            <button
+              key={i.id}
+              className={"input " + (live ? "live" : prev ? "cue" : "")}
+              onClick={() => send(p.id, "inputs", i.id, p.preview)}
             >
-              {realMixer && (
-                <Motion app={p.id} id={i.id}>
-                  {p.id === "vmix" ? (
-                    <InputPreview id={i.id} kind={i.kind} />
-                  ) : (
-                    <small>Assign NDI in Connections</small>
-                  )}
-                </Motion>
-              )}
-              <b>{n + 1}</b>
-              {(live || prev) && <em>{live ? "LIVE" : "PVW"}</em>}
-            </div>
-            <span>{p.labels["#" + i.id] || i.name}</span>
-          </button>
-        );
-      }) ?? <small>Waiting for inputs…</small>}
-    </div>
+              <div
+                style={
+                  demo
+                    ? {
+                        backgroundImage:
+                          "url(/" +
+                          images[p.id as "atem" | "vmix"][n] +
+                          ".jpg)",
+                      }
+                    : {}
+                }
+              >
+                {realMixer && (
+                  <Motion app={p.id} id={i.id}>
+                    {p.id === "vmix" ? (
+                      <InputPreview id={i.id} kind={i.kind} />
+                    ) : (
+                      <small>Assign NDI in Connections</small>
+                    )}
+                  </Motion>
+                )}
+                <b>{i.number}</b>
+                {(live || prev) && <em>{live ? "LIVE" : "PVW"}</em>}
+              </div>
+              <span>{p.labels["#" + i.id] || i.name}</span>
+            </button>
+          );
+        }) ?? <small>Waiting for inputs…</small>}
+      </div>
+    </>
   );
 }

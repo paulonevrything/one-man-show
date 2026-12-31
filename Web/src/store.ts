@@ -30,6 +30,7 @@ export type Device = {
   clear?: boolean;
 };
 export type Panel = {
+  hiddenInputs?: string[];
   id: Id;
   controls: string[];
   preview: boolean;
