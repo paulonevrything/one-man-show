@@ -10,6 +10,7 @@ const template = readFileSync(new URL("./index.html", import.meta.url), "utf8")
   .replace("{{integrations}}", "")
   .replace("{{requirements}}", "")
   .replace("{{installer}}", "")
+  .replace("{{version}}", "1.2.3")
   .replace("{{size}}", "10");
 const base = "https://example.org/show/";
 test("Hosted pages, local previews and support links", (t) => {
@@ -17,6 +18,7 @@ test("Hosted pages, local previews and support links", (t) => {
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const read = (name) => readFileSync(join(dir, name), "utf8");
   generate(template, dir, base);
+  assert.ok(read("index.html").includes("StageBraid 1.2.3"));
   const files = ["index.html", ...guides.map((g) => g.slug + ".html")];
   const titles = new Set(),
     descriptions = new Set();

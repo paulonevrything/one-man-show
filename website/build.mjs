@@ -14,6 +14,8 @@ const archive =
     ? process.argv[2]
     : "out/" + zip;
 const size = (statSync(archive).size / 1e6).toFixed(1);
+const version = readFileSync("setup.iss", "utf8").match(/^AppVersion=([\d.]+)$/m)?.[1];
+if (!version) throw new Error("Missing installer version in setup.iss");
 const requirements = portable
   ? 'Install both the <a href="https://dotnet.microsoft.com/en-us/download/dotnet/10.0">.NET 10 Desktop and ASP.NET Core runtimes</a> for Windows x64.'
   : "This build includes the .NET runtime.";
@@ -35,6 +37,7 @@ const rows = readFileSync("README.md", "utf8")
     );
   });
 const page = readFileSync("website/index.html", "utf8")
+  .replace("{{version}}", version)
   .replace("{{size}}", size)
   .replace("{{requirements}}", requirements)
   .replace('href="' + zip + '"', 'href="' + release + zip + '"')
