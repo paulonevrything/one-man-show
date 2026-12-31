@@ -69,6 +69,15 @@ public static class Certificates
         request.CertificateExtensions.Add(san.Build());
         request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension(new OidCollection { new Oid("1.3.6.1.5.5.7.3.1") }, false));
         using var cert = request.Create(ca, DateTimeOffset.UtcNow.AddMinutes(-10), DateTimeOffset.UtcNow.AddDays(180), RandomNumberGenerator.GetBytes(16));
-        ca.Dispose(); return cert.CopyWithPrivateKey(server);
+        ca.Dispose();
+        var leaf = cert.CopyWithPrivateKey(server);
+        if (!OperatingSystem.IsWindows()) return leaf;
+        // Windows Schannel needs a key container for the server credential.
+        using (leaf)
+        {
+            var pfx = leaf.Export(X509ContentType.Pfx);
+            try { return X509CertificateLoader.LoadPkcs12(pfx, null, X509KeyStorageFlags.UserKeySet); }
+            finally { CryptographicOperations.ZeroMemory(pfx); }
+        }
     }
 }

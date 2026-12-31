@@ -39,10 +39,12 @@ var lan = cfg["lan"] != null || cfg.GetValue("tls", false);
 var ip = IPAddress.Parse(cfg["lan"] ?? "127.0.0.1");
 if (cfg["lan"] != null && !Private(ip)) throw new Exception("Use a private IPv4 interface");
 var port = cfg.GetValue("port", lan ? 8443 : 5080);
+var keepLocal = cfg["lan"] != null && previewHost == null && cfg.GetValue("keepLocal", false);
 var url = $"{(lan ? "https" : "http")}://{ip}:{port}";
 builder.WebHost.ConfigureKestrel(server =>
 {
     server.Limits.MaxRequestBodySize = 65536;
+    if (keepLocal) server.Listen(IPAddress.Loopback, 5080);
     server.Listen(previewHost == null ? ip : IPAddress.Any, port, o => { if (lan) o.UseHttps(Certificates.Create(dir, ip)); });
 });
 var app = builder.Build();
@@ -63,11 +65,15 @@ if (lan)
     File.WriteAllBytes(Path.Combine(dir, "pair.png"), new PngByteQRCode(data).GetGraphic(8));
 }
 Console.WriteLine($"{url} · {(demo ? "Simulator" : "LIVE")} · {dir}");
-string Session(HttpContext ctx) => lan ? ctx.Request.Cookies["oms"] ?? "" : "local";
+bool Desktop(HttpContext ctx) => keepLocal && !ctx.Request.IsHttps &&
+    IPAddress.Loopback.Equals(ctx.Connection.LocalIpAddress) &&
+    IPAddress.Loopback.Equals(ctx.Connection.RemoteIpAddress);
+string Session(HttpContext ctx) => lan && !Desktop(ctx) ? ctx.Request.Cookies["oms"] ?? "" : "local";
 app.Use(async (ctx, next) =>
 {
     var req = ctx.Request;
-    if (lan && !Private(ctx.Connection.RemoteIpAddress!) && !IPAddress.IsLoopback(ctx.Connection.RemoteIpAddress!) || req.Host.Host != ip.ToString() && req.Host.Host != "localhost" && req.Host.Host != previewHost && !(previewHost != null && IPAddress.TryParse(req.Host.Host, out var address) && Private(address)))
+    var host = Desktop(ctx) ? "127.0.0.1" : ip.ToString();
+    if (lan && !Private(ctx.Connection.RemoteIpAddress!) && !IPAddress.IsLoopback(ctx.Connection.RemoteIpAddress!) || req.Host.Host != host && req.Host.Host != "localhost" && req.Host.Host != previewHost && !(previewHost != null && IPAddress.TryParse(req.Host.Host, out var address) && Private(address)))
     {
         ctx.Response.StatusCode = 403; return;
     }
@@ -75,7 +81,7 @@ app.Use(async (ctx, next) =>
     if (previewHost == null) ctx.Response.Headers["X-Frame-Options"] = "DENY";
     if (req.Path.StartsWithSegments("/ws") || req.Path.StartsWithSegments("/api") && req.Path != "/api/v1/pair")
     {
-        if (lan && store.Get("tablet:" + Session(ctx)) == null) { ctx.Response.StatusCode = 401; return; }
+        if (lan && !Desktop(ctx) && store.Get("tablet:" + Session(ctx)) == null) { ctx.Response.StatusCode = 401; return; }
     }
     await next();
 });
@@ -84,7 +90,7 @@ app.MapPost("/api/v1/pair", (HttpContext ctx, JsonObject body) =>
 {
     lock (store)
     {
-        if (!lan || attempts++ >= 8 || Environment.TickCount64 > expiry || body["code"]?.ToString() != code) return Results.Unauthorized();
+        if (!lan || Desktop(ctx) || attempts++ >= 8 || Environment.TickCount64 > expiry || body["code"]?.ToString() != code) return Results.Unauthorized();
         var key = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         store.Put("tablet:" + key, JsonSerializer.Serialize(new { name = body["name"]?.ToString() ?? "Tablet", date = DateTime.UtcNow }));
         ctx.Response.Cookies.Append("oms", key, new() { HttpOnly = true, Secure = true, SameSite = SameSiteMode.Strict, MaxAge = TimeSpan.FromDays(365) });
