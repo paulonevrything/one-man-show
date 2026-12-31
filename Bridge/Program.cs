@@ -24,13 +24,14 @@ var demo = real.Count == 0;
 IMediaAdapter Make(string id)
 {
     if (demo) return new Simulator(id);
+    if (id == "atem" && !real.ContainsKey(id)) return new AtemMiniAdapter(new(store.Get("atemHost") ?? ""));
     if (!real.TryGetValue(id, out var ep)) return new Unconfigured(id);
     return id switch
     {
         "vmix" => new VmixAdapter(ep),
         "easy" => new EasyAdapter(ep, uid),
         "free" => new FreeAdapter(ep),
-        _ => AtemProvider.Make(ep)
+        _ => AtemProvider.Make(ep, store.Get("atemHost"))
     };
 }
 var devices = ids.ToDictionary(id => id, Make);

@@ -116,6 +116,18 @@ try {
   await until(() => counts.easy === 3 && settings.loaded.includes("easy"));
   assert.equal(settings.startup.easy, false);
   assert.equal(counts.vmix, 3);
+  assert.equal(settings.atemHost, "");
+  await stop();
+  await writeFile(join(dir, "devices.json"), JSON.stringify({ atem: { host, port: 49910 } }));
+  await start();
+  assert.equal(settings.atemHost, host);
+  assert.ok(settings.loaded.includes("atem"));
+  command("atem", "address", "");
+  await until(() => settings.atemHost === "" && !settings.loaded.includes("atem"));
+  await stop();
+  await start();
+  assert.equal(settings.atemHost, "");
+  assert.deepEqual(settings.startup, {});
   console.log("Passed independent reconnect, persisted startup and manual load");
 } finally {
   await stop();

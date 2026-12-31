@@ -6,10 +6,14 @@ using System.Text.Json.Nodes;
 public class Hub(Dictionary<string, IMediaAdapter> devices, bool demo, Store store)
 {
     readonly Dictionary<string, bool> startup = devices
-        .Where(kv => !demo && kv.Value is not Unconfigured)
+        .Where(kv => !demo && kv.Value is not (Unconfigured or AtemMiniAdapter { Host: "" }))
         .ToDictionary(kv => kv.Key, kv => store.Get("startup:" + kv.Key) != "off");
     readonly Dictionary<string, DeviceSession> sessions = [];
-    void Connections(Peer peer) => peer.Push(new { type = "connections", startup, loaded = sessions.Where(kv => kv.Value.Loaded).Select(kv => kv.Key).ToArray() });
+    void Connections(Peer peer) => peer.Push(new {
+        type = "connections", startup,
+        atemHost = (devices.GetValueOrDefault("atem") as AtemMiniAdapter)?.Host,
+        loaded = sessions.Where(kv => kv.Value.Loaded && startup.ContainsKey(kv.Key)).Select(kv => kv.Key).ToArray()
+    });
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     class Peer(WebSocket socket, string key)
     {
@@ -60,7 +64,7 @@ public class Hub(Dictionary<string, IMediaAdapter> devices, bool demo, Store sto
             };
             var id = d.State.Id;
             if (demo) _ = Task.Run(() => d.Run(token), token);
-            else if (startup.TryGetValue(id, out var enabled))
+            else if (startup.TryGetValue(id, out var enabled) || d is AtemMiniAdapter)
             {
                 var session = sessions[id] = new DeviceSession(d);
                 if (enabled) session.Reconnect();
@@ -108,9 +112,30 @@ public class Hub(Dictionary<string, IMediaAdapter> devices, bool demo, Store sto
                         p.Push(new { type = "error", id = c.Id, error = "Duplicate or invalid command" }); continue;
                     }
                     recent.Enqueue(c.Id); if (recent.Count > 2048) seen.Remove(recent.Dequeue());
+                    if (c.Device == "atem" && c.Action == "address" && adapter is AtemMiniAdapter mini)
+                    {
+                        if (c.Value is not string host || (host != "" && !AtemMiniAdapter.LocalAddress(host)))
+                        {
+                            p.Push(new { type = "error", id = c.Id, error = "Enter a private IPv4 address for the ATEM Mini" });
+                            continue;
+                        }
+                        try { store.Put("atemHost",host); }
+                        catch (Microsoft.Data.Sqlite.SqliteException)
+                        {
+                            p.Push(new { type = "error", id = c.Id, error = "Could not save ATEM address" });
+                            continue;
+                        }
+                        mini.Configure(host);
+                        if (host == "") startup.Remove("atem");
+                        else startup["atem"] = store.Get("startup:atem") != "off";
+                        sessions["atem"].Reconnect();
+                        foreach (var peer in peers) Connections(peer);
+                        p.Push(new { type = "sent", id = c.Id });
+                        continue;
+                    }
                     if (c.Action is "reconnect" or "startup")
                     {
-                        if (!sessions.TryGetValue(c.Device, out var session) ||
+                        if (!sessions.TryGetValue(c.Device, out var session) || !startup.ContainsKey(c.Device) ||
                             (c.Action == "startup" && c.Value is not ("on" or "off")))
                         {
                             p.Push(new { type = "error", id = c.Id, error = "Connection unavailable" });
