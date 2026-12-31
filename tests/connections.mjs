@@ -36,18 +36,22 @@ async function listen(id) {
       const reply = obj => socket.write(JSON.stringify(obj)+"\r\n");
       if (msg.action === "connect") {
         reply({action:"paired"});
-        reply({action:"status",schedulerev:"42",liverev:"0",rectype:1,permissions:1,requestrev:"93"});
+        reply({action:"status",schedulerev:"42",liverev:"0",rectype:0,pres_rowid:"7",slide_rowid:"10",permissions:1,requestrev:"93"});
       }
       if (msg.action === "GetScheduleData") {
-        const list = Buffer.alloc(72);
-        list[0]=1; list[4]=42; list[12]=7; list[28]=2;
+        const list = Buffer.alloc(116);
+        list[0]=2; list[4]=42; list[12]=7; list[28]=2;
         list[40]=10; list[48]=1; list[56]=11; list[64]=1;
+        list[72]=16; list[88]=1; list[100]=25; list[108]=1;
         reply({action:"ScheduleData", size:list.length});
         socket.write(list);
       }
       if (msg.action === "getSlideInfo")
         reply({...msg,action:"slideInfo",title:"Test",content:"Slide "+msg.slide_rowid});
-      if (msg.action === "status") takes.push(msg);
+      if (msg.action === "status") {
+        takes.push(msg);
+        reply({...msg,liverev:String(takes.length)});
+      }
     }
   });
   servers.push(server);
@@ -119,6 +123,13 @@ try {
   command("easy","takeSlide","42:7:11");
   await until(() => takes.length === 1);
   assert.deepEqual([takes[0].pres_rowid,takes[0].slide_rowid,takes[0].requestrev],[7,11,"93"]);
+  await until(() => devices.easy.slide === 2);
+  command("easy","nextItem");
+  await until(() => devices.easy.total === 1 && devices.easy.slide === 1);
+  assert.deepEqual([takes[1].rectype,takes[1].pres_rowid,takes[1].slide_rowid],[0,16,25]);
+  command("easy","previousItem");
+  await until(() => devices.easy.total === 2 && devices.easy.slide === 1);
+  assert.deepEqual([takes[2].pres_rowid,takes[2].slide_rowid],[7,10]);
   command("vmix","inputs","camera","preview");
   for (const action of ["overlayPreview","overlayIn","overlayOut"]) command("vmix",action,"5:camera");
   await until(() => functions.length === 4);

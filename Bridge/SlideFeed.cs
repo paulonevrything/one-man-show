@@ -55,12 +55,39 @@ public sealed class SlideFeed
             status == null || revision != scheduleRevision?.ToString() ||
             browsing?.Item != item || !browsing.Slides.Any(s => s.Id == slide && s.Ready))
             throw new ArgumentException("Schedule changed or slide unavailable");
+        return ScheduleTarget(long.Parse(item), long.Parse(slide), false);
+    }
+
+    public JsonObject Adjacent(bool forward)
+    {
+        // Legacy remotes without a schedule feed can only use relative commands.
+        if (scheduleRevision == null)
+            return new() { ["action"] = forward ? "nextSchedule" : "prevSchedule" };
+        if (schedule == null) throw new ScheduleNavigationException("Waiting for the EasyWorship schedule.");
+        int position = kind == 0 ? Array.FindIndex(schedule, s => s.Id == presentation) : -1;
+        if (position < 0 && !string.IsNullOrWhiteSpace(title) &&
+            schedule.All(s => s.Title != null) && schedule.Count(s => s.Title == title) == 1)
+            position = Array.FindIndex(schedule, s => s.Title == title);
+        if (position < 0)
+            throw new ScheduleNavigationException("Cannot identify the live item. Choose a slide in Schedule.");
+        int destination = position + (forward ? 1 : -1);
+        if (destination < 0 || destination >= schedule.Length)
+            throw new ScheduleNavigationException(forward ? "Last schedule item reached." : "First schedule item reached.");
+        var target = schedule[destination];
+        if (scheduleRows[target.Id] is not [var first, ..])
+            throw new ScheduleNavigationException("That schedule item has no slides.");
+        return ScheduleTarget(target.Id, first.Id, true);
+    }
+
+    JsonObject ScheduleTarget(long item, long slide, bool preserveMask)
+    {
+        if (status == null || scheduleRevision == null) throw new InvalidOperationException();
         return new JsonObject {
-            ["action"]="status", ["rectype"]=kind, ["pres_rowid"]=long.Parse(item),
-            ["slide_rowid"]=long.Parse(slide), ["pres_no"]=0, ["slide_no"]=0,
-            ["schedulerev"]=revision, ["liverev"]=live.ToString(),
+            ["action"]="status", ["rectype"]=0, ["pres_rowid"]=item,
+            ["slide_rowid"]=slide, ["pres_no"]=0, ["slide_no"]=0,
+            ["schedulerev"]=scheduleRevision.ToString(), ["liverev"]=live.ToString(),
             ["permissions"]=Number(status["permissions"]), ["imagehash"]=status["imagehash"]?.ToString() ?? "",
-            ["black"]=false, ["clear"]=false, ["logo"]=false
+            ["black"]=preserveMask && black, ["clear"]=preserveMask && clear, ["logo"]=preserveMask && logo
         };
     }
 
@@ -141,7 +168,7 @@ public sealed class SlideFeed
                 {
                     initialized = true;
                     (presentation, live, kind) = (pres, rev, type);
-                    rows = [];
+                    rows = kind == 0 && scheduleRows.TryGetValue(pres, out var known) ? known : [];
                     title = null;
                     if (slide != 0 || rev != 0)
                     {
@@ -161,6 +188,13 @@ public sealed class SlideFeed
                 break;
             case "ScheduleData":
                 ReadSchedule(payload, requests);
+                if (kind == 0 && scheduleRows.TryGetValue(presentation, out var scheduled))
+                {
+                    rows = scheduled;
+                    index = Array.FindIndex(rows, r => r.Id == current);
+                    if (index >= 0 && index + 1 < rows.Length)
+                        requests.Add(Info(rows[index + 1].Id, rows[index + 1].Revision));
+                }
                 break;
             case "LiveData":
                 if (!initialized || payload.Length < 40 ||
@@ -219,3 +253,5 @@ public sealed class SlideFeed
         ScheduleRevision = scheduleRevision?.ToString(), Browsing = browsing
     };
 }
+
+public sealed class ScheduleNavigationException(string message) : InvalidOperationException(message);

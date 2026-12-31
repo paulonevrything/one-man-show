@@ -217,14 +217,15 @@ public class EasyAdapter(Endpoint ep, string uid) : TcpAdapter("easy", [.. Easy,
     }
     protected override async Task Send(Command c, CancellationToken ct)
     {
-        if (c.Action is "browseSlides" or "takeSlide")
+        if (c.Action is "browseSlides" or "takeSlide" or "nextItem" or "previousItem")
         {
             // Leave the hub dispatch lock before publishing a new view.
             await Task.Yield();
             List<JsonObject> requests;
             lock (Gate)
             {
-                if (c.Action == "takeSlide") requests = [slides.Activate(c.Value)];
+                if (c.Action is "nextItem" or "previousItem") requests = [slides.Adjacent(c.Action == "nextItem")];
+                else if (c.Action == "takeSlide") requests = [slides.Activate(c.Value)];
                 else
                 {
                     requests = slides.Browse(c.Value);
@@ -242,8 +243,6 @@ public class EasyAdapter(Endpoint ep, string uid) : TcpAdapter("easy", [.. Easy,
         {
             "next" => "nextSlide",
             "previous" => "prevSlide",
-            "nextItem" => "nextSchedule",
-            "previousItem" => "prevSchedule",
             "play" => "Play",
             _ => "Pause"
         }, ct);
