@@ -145,7 +145,7 @@ public class EasyAdapter(Endpoint ep, string uid) : TcpAdapter("easy", Easy, ep)
         revision = "0";
         Interlocked.Exchange(ref lastReply, Environment.TickCount64);
         Change(s => s with { Status = "Pairing" });
-        return Write(JsonSerializer.Serialize(new { action = "connect", uid, device_name = "CueWeave", device_type = 8, requestrev = "0" }), ct);
+        return Write(JsonSerializer.Serialize(new { action = "connect", uid, device_name = "StageBraid", device_type = 8, requestrev = "0" }), ct);
     }
     Task Action(string action, CancellationToken ct) => Write(JsonSerializer.Serialize(new { action, requestrev = revision }), ct);
     protected override async Task Poll(CancellationToken ct)

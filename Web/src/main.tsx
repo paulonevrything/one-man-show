@@ -124,7 +124,7 @@ function App() {
       <header>
         <div className="brand">
           <img src="/brand.svg" />
-          CueWeave
+          StageBraid
         </div>
         <div className="divider" />
         <button
@@ -328,7 +328,7 @@ function Pair() {
   return (
     <div className="shade">
       <aside>
-        <h2>Pair with CueWeave</h2>
+        <h2>Pair with StageBraid</h2>
         <form
           onSubmit={async (e) => {
             e.preventDefault();
@@ -407,7 +407,7 @@ function Connections({ mini }: { mini: () => void }) {
             </label>
           )}
           {d.id === "easy" && d.status === "Pairing" && (
-            <p>Approve CueWeave in EasyWorship’s Remote menu.</p>
+            <p>Approve StageBraid in EasyWorship’s Remote menu.</p>
           )}
           {!demo && d.status === "Connected" && <VideoSources device={d} />}
           {!demo && d.id === "atem" && (

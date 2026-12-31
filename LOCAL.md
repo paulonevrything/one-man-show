@@ -1,8 +1,8 @@
-# CueWeave local handoff
+# StageBraid local handoff
 
 Open this folder in the Codex desktop app as a local project. The original Cloud chat remains in Cloud. Give a new session this instruction if needed.
 
-> Read LOCAL.md and README.md. Continue CueWeave from the current local branch. Check git status and GitHub permissions before publishing. Keep the incremental history. Never force push. Verify the simulator on GitHub Pages after publishing.
+> Read LOCAL.md and README.md. Continue StageBraid from the current local branch. Check git status and GitHub permissions before publishing. Keep the incremental history. Never force push. Verify the simulator on GitHub Pages after publishing.
 
 ## Run now
 

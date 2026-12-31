@@ -451,7 +451,7 @@ export function Card({
                 </span>
               )}
               {d?.status === "Pairing" && p.id === "easy" && (
-                <span>Approve CueWeave in EasyWorship’s Remote menu.</span>
+                <span>Approve StageBraid in EasyWorship’s Remote menu.</span>
               )}
             </div>
           )}
