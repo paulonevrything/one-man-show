@@ -1,1 +1,24 @@
-{"name":"One Man Show","short_name":"One Man Show","start_url":"/","display":"standalone","background_color":"#0b0e13","icons":[{"src":"/brand.svg","type":"image/svg+xml","sizes":"any"}]}
+{
+  "name": "StageBraid",
+  "short_name": "StageBraid",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0e13",
+  "icons": [
+    {
+      "src": "/brand.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
+    },
+    {
+      "src": "/stagebraid-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "/stagebraid-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ]
+}

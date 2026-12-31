@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const simulator = new URL("../../docs/OneManShow.html", import.meta.url).href;
+const simulator = new URL("../../docs/StageBraid.html", import.meta.url).href;
 
 test("standalone simulator restores saved layouts and the last profile selected", async ({
   page,

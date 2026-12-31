@@ -9,6 +9,7 @@ import { guides } from "./guides.mjs";
 const template = readFileSync(new URL("./index.html", import.meta.url), "utf8")
   .replace("{{integrations}}", "")
   .replace("{{requirements}}", "")
+  .replace("{{installer}}", "")
   .replace("{{size}}", "10");
 const base = "https://example.org/show/";
 test("Hosted pages, local previews and support links", (t) => {
@@ -41,7 +42,7 @@ test("Hosted pages, local previews and support links", (t) => {
       const [target, fragment] = link.split("#");
       if (fragment)
         assert.ok(read(target || file).includes('id="' + fragment + '"'), link);
-      if (target.endsWith(".html") && target !== "OneManShow.html")
+      if (target.endsWith(".html") && target !== "StageBraid.html")
         assert.ok(files.includes(target), target);
     }
   }
@@ -49,14 +50,17 @@ test("Hosted pages, local previews and support links", (t) => {
   assert.equal(descriptions.size, files.length);
   const drafts = [
     ...read("index.html").matchAll(
-      /href="(https:\/\/github.com\/paulonevrything\/one-man-show\/issues\/new\?[^"]+)"/g,
+      /data-github="(\/issues\/new\?[^"]+)"/g,
     ),
-  ].map((m) => new URL(m[1].replaceAll("&amp;", "&")).searchParams);
+  ].map((m) => new URL(m[1].replaceAll("&amp;", "&"), "https://github.com").searchParams);
   assert.deepEqual(
     drafts.map((d) => d.get("title").trim()),
     ["[Bug]", "[Feature]", "[Question]"],
   );
   for (const draft of drafts) assert.ok(draft.get("body").includes("###"));
+  const installer = "https://github.com/paulonevrything/stagebraid/releases/latest/download/StageBraid-Setup.exe";
+  generate(template, dir, base, installer);
+  assert.ok(read("index.html").includes('"downloadUrl":"' + installer + '"'));
   generate(template, dir, "");
   assert.ok(!existsSync(join(dir, "sitemap.xml")));
   for (const file of files) assert.ok(!read(file).includes(base));

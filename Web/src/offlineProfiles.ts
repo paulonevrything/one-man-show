@@ -1,6 +1,6 @@
 import { notify, type Profile } from "./store";
 
-const storageKey = "oneManShowOffline";
+const storageKey = "stageBraidOffline";
 type Preferences = { current?: string; profiles?: Record<string, Profile> };
 
 function read(): Preferences {

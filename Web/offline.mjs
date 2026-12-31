@@ -57,7 +57,8 @@ const js = result.output.find((x) => x.type === "chunk").code;
 const css = fs.readFileSync("src/style.css", "utf8");
 const html = fs
   .readFileSync("index.html", "utf8")
-  .replace(/<link .+\/>/g, "")
+  .replace(/^ *<link .+\/>\r?\n/gm, "")
+  .replace("</head>", () => `<link rel="icon" href="${image("brand.svg","svg+xml")}"></head>`)
   .replace("</head>", () => "<style>" + css + "</style></head>")
   .replace(
     /<script .+<\/script>/,
@@ -65,4 +66,4 @@ const html = fs
 const pictures=${JSON.stringify(images)};
 ${js.replaceAll("</script", "<\\/script")}</script>`,
   );
-fs.writeFileSync("../docs/OneManShow.html", html);
+fs.writeFileSync("../docs/StageBraid.html", html);

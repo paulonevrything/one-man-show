@@ -30,10 +30,13 @@ Check-Exit
 dotnet publish Capture -r win-x64 --self-contained true -c Release -o (Join-Path $target "Capture")
 Check-Exit
 Copy-Item README.md,LICENSE,PHOTOS.md,NOTICES.md -Destination $target
-Compress-Archive -Path "$target/*" -DestinationPath out/OneManShow-win-x64.zip -Force
-node website/build.mjs
-Check-Exit
+Compress-Archive -Path "$target/*" -DestinationPath out/StageBraid-win-x64.zip -Force
 if ($Installer) {
-    & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" .\setup.iss
+    $compiler = if ($env:ISCC) { $env:ISCC } else { "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+    & $compiler .\setup.iss
     Check-Exit
+    node website/build.mjs --installer
+} else {
+    node website/build.mjs
 }
+Check-Exit

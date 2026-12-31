@@ -48,13 +48,13 @@ async def main(folder):
     servers.append(await ws.serve(free,'127.0.0.1',0))
     config = {k:dict(host='127.0.0.1',port=s.sockets[0].getsockname()[1]) for k,s in zip(['vmix','easy','free'], servers)}
     (folder/'devices.json').write_text(json.dumps(config))
-    bridge = await a.create_subprocess_exec('dotnet','Bridge/bin/Debug/net10.0/OneManShow.Bridge.dll','--data',str(folder),'--tls','true','--port','55443',stdout=a.subprocess.DEVNULL)
+    bridge = await a.create_subprocess_exec('dotnet','Bridge/bin/Debug/net10.0/StageBraid.Bridge.dll','--data',str(folder),'--tls','true','--port','55443',stdout=a.subprocess.DEVNULL)
     try:
         for _ in range(100):
             if (folder/'pair.txt').exists(): break
             await a.sleep(.1)
         cert=ssl.create_default_context()
-        cert.load_verify_locations(cadata=(folder/'OneManShow.cer').read_bytes())
+        cert.load_verify_locations(cadata=(folder/'StageBraid.cer').read_bytes())
         url='https://127.0.0.1:55443/api/v1/'
         client=http.build_opener(http.ProxyHandler({}),http.HTTPSHandler(context=cert))
         for _ in range(50):

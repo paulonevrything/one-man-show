@@ -47,7 +47,7 @@ public static class Certificates
         if (!File.Exists(path))
         {
             using var key = RSA.Create(3072);
-            var req = new CertificateRequest("CN=One Man Show " + Guid.NewGuid().ToString("N")[..8], key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            var req = new CertificateRequest("CN=StageBraid " + Guid.NewGuid().ToString("N")[..8], key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
             req.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, true, 0, true));
             req.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign, true));
             ca = req.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(10));
@@ -62,7 +62,7 @@ public static class Certificates
             if (OperatingSystem.IsWindows()) bytes = ProtectedData.Unprotect(bytes, null, DataProtectionScope.CurrentUser);
             ca = X509CertificateLoader.LoadPkcs12(bytes, null, X509KeyStorageFlags.EphemeralKeySet);
         }
-        File.WriteAllBytes(Path.Combine(dir, "OneManShow.cer"), ca.Export(X509ContentType.Cert));
+        File.WriteAllBytes(Path.Combine(dir, "StageBraid.cer"), ca.Export(X509ContentType.Cert));
         using var server = RSA.Create(2048);
         var request = new CertificateRequest("CN=" + ip, server, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         var san = new SubjectAlternativeNameBuilder(); san.AddIpAddress(ip); san.AddDnsName("localhost");

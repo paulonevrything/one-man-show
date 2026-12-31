@@ -1,4 +1,8 @@
-# One Man Show website
+# StageBraid website
+
+## GitHub Pages
+
+Run `node website/build.mjs --pages` with the Windows ZIP in `out/`, or pass the ZIP path before `--pages`. Publish only the contents of `out/pages/` to the root of the `gh-pages` branch, including `.nojekyll`. The site links directly to the latest GitHub release. Keep the asset names `StageBraid-Setup.exe` and `StageBraid-win-x64.zip` when publishing updates.
 
 ## Search and hosting
 
@@ -8,8 +12,8 @@ The build uses that address for canonical links, social previews, structured dat
 
 Edit website/guides.mjs to maintain the guides. The support links prepare public GitHub issue drafts and require the visitor to submit them. No feedback service or API keys are needed.
 
-Run `./build.ps1` from the repository root on Windows. Each build refreshes the download, simulator, integration requirements and setup manual in **out/site/**. The Windows workflow also produces a **OneManShow-Website** artifact after tests pass. Neither step publishes the site.
+Run `./build.ps1` from the repository root on Windows. Each build refreshes the download, simulator, integration requirements and setup manual in **out/site/**. The Windows workflow also produces a **StageBraid-Website** artifact after tests pass. Neither step publishes the site.
 
 Serve **only the contents of out/site/** at the domain root or a subdirectory. Replace those files together when you want a new build to go live. Keep the rest of out/ private. Configure the host to serve ZIP files as application/zip.
 
-For a site-only rebuild with an existing self-contained ZIP, run `node website/build.mjs`. For a framework-dependent build use `node website/build.mjs path/to/build.zip --requires-runtime`. Update the guides in website/index.html and refresh docs/dashboard.png when the UI changes. The development log reads public GitHub commits in visitors' browsers and falls back to a bundled entry if GitHub is unavailable.
+For a site-only rebuild with an existing self-contained ZIP, run `node website/build.mjs`. Add `--installer` to include the matching `out/StageBraid-Setup.exe`. For a framework-dependent build use `node website/build.mjs path/to/build.zip --requires-runtime`. Update the guides in website/index.html and refresh docs/dashboard.png when the UI changes. The site resolves GitHub links by repository ID. If GitHub is unavailable it uses the last known URL or the maintainer's project list.

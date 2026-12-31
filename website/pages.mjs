@@ -1,8 +1,8 @@
 import { guides } from "./guides.mjs";
 import { writeFileSync, rmSync } from "node:fs";
-const repo = "https://github.com/paulonevrything/one-man-show";
+const repo = "https://api.github.com/repositories/1512563676";
 const home = {
-  title: "Control Multiple Presentation Apps on One Tablet | One Man Show",
+  title: "Control Multiple Presentation Apps on One Tablet | StageBraid",
   description:
     "Control EasyWorship, FreeShow and vMix from one dashboard. Switch cameras, advance worship slides and run a livestream with the free Windows preview.",
 };
@@ -60,9 +60,7 @@ const feedback = support
       label +
       "</h3><p>" +
       description +
-      '</p><a href="' +
-      repo +
-      "/issues/new?" +
+      '</p><a href="https://github.com/paulonevrything?tab=repositories" data-github="/issues/new?' +
       escape(query.toString()) +
       '">Open ' +
       kind.toLowerCase() +
@@ -92,8 +90,8 @@ function siteRoot(value) {
   if (!u.pathname.endsWith("/")) u.pathname += "/";
   return u;
 }
-function metadata(g, base) {
-  const title = g.slug ? g.title + " | One Man Show" : g.title;
+function metadata(g, base, downloadURL) {
+  const title = g.slug ? g.title + " | StageBraid" : g.title;
   const url = base ? new URL(path(g), base).href : undefined;
   const image = base ? new URL("dashboard.png", base).href : undefined;
   const data = {
@@ -106,18 +104,18 @@ function metadata(g, base) {
       ? {
           "@type": "TechArticle",
           headline: g.title,
-          about: { "@type": "SoftwareApplication", name: "One Man Show" },
+          about: { "@type": "SoftwareApplication", name: "StageBraid" },
         }
       : {
           "@type": "SoftwareApplication",
-          name: "One Man Show",
+          name: "StageBraid",
           applicationCategory: "MultimediaApplication",
           operatingSystem: "Windows x64",
           offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
           sameAs: repo,
-          downloadUrl: base
-            ? new URL("OneManShow-win-x64.zip", base).href
-            : undefined,
+          downloadUrl: downloadURL ?? (base
+            ? new URL("StageBraid-win-x64.zip", base).href
+            : undefined),
         }),
   };
   return (
@@ -131,7 +129,7 @@ function metadata(g, base) {
       "og:title": title,
       "og:type": g.slug ? "article" : "website",
       "og:description": g.description,
-      "og:site_name": "One Man Show",
+      "og:site_name": "StageBraid",
       "og:url": url,
       "og:image": image,
       "twitter:card": image ? "summary_large_image" : "summary",
@@ -156,7 +154,7 @@ function metadata(g, base) {
     "</script>"
   );
 }
-export function generate(template, dir, siteURL) {
+export function generate(template, dir, siteURL, downloadURL) {
   const base = siteRoot(siteURL);
   const write = (name, body) => writeFileSync(dir + "/" + name, body);
   const page = template
@@ -164,7 +162,7 @@ export function generate(template, dir, siteURL) {
     .replace("{{feedback}}", feedback);
   write(
     "index.html",
-    page.replace("{{metadata}}", () => metadata(home, base)),
+    page.replace("{{metadata}}", () => metadata(home, base, downloadURL)),
   );
   for (const g of guides) {
     const steps = g.steps
@@ -189,14 +187,13 @@ export function generate(template, dir, siteURL) {
       escape(g.description) +
       "</p>" +
       steps +
-      '<div class="actions"><a class="btn" href="index.html#download">Download free</a><a class="btn alt" href="OneManShow.html">Try simulator</a></div><p><a href="README.md" download>Download setup manual</a> · <a href="index.html#support">Ask a question or report a bug</a></p></section><section><h2>Related guides</h2><div class="guide-list">' +
+      '<div class="actions"><a class="btn" href="index.html#download">Download free</a><a class="btn alt" href="StageBraid.html">Try simulator</a></div><p><a href="README.md" download>Download setup manual</a> · <a href="index.html#support">Ask a question or report a bug</a></p></section><section><h2>Related guides</h2><div class="guide-list">' +
       links(g) +
       "</div></section></main>";
     write(
       path(g),
       page
         .replace(/<main>[\s\S]*?<\/main>/, "<main></main>")
-        .replace('    <script src="updates.js"></script>', "")
         .replaceAll('href="#', 'href="index.html#')
         .replace("<main></main>", () => content)
         .replace("{{metadata}}", () => metadata(g, base)),

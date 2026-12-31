@@ -12,8 +12,8 @@ using Forms = System.Windows.Forms;
 
 class Tray : Application
 {
-    readonly string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OneManShow");
-    readonly Window window = new() { Title = "One Man Show · Bridge", Width = 540, Height = 780 };
+    readonly string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "StageBraid");
+    readonly Window window = new() { Title = "StageBraid · Bridge", Width = 540, Height = 780 };
     readonly StackPanel stack = new() { Margin = new Thickness(20) };
     readonly ComboBox addresses = new();
     readonly TextBlock info = new() { TextWrapping = TextWrapping.Wrap };
@@ -43,13 +43,13 @@ class Tray : Application
         var ip = addresses.Text;
         var lan = addresses.SelectedIndex > 0;
         File.Delete(FileAt("pair.txt"));
-        bridge = Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "OneManShow.Bridge.exe"), lan ? "--lan " + ip : "")
+        bridge = Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "StageBraid.Bridge.exe"), lan ? "--lan " + ip : "")
         {
             UseShellExecute = false,
             CreateNoWindow = true,
             WorkingDirectory = AppContext.BaseDirectory
         });
-        var worker = Path.Combine(AppContext.BaseDirectory, "OneManShow.Video.exe");
+        var worker = Path.Combine(AppContext.BaseDirectory, "StageBraid.Video.exe");
         if (File.Exists(worker)) video = Process.Start(new ProcessStartInfo(worker) { UseShellExecute = false, CreateNoWindow = true });
         var url = Url;
         info.Text = "Starting " + url;
@@ -80,7 +80,12 @@ class Tray : Application
     {
         Directory.CreateDirectory(dir);
         window.Content = new ScrollViewer { Content = stack };
-        stack.Children.Add(new TextBlock { Text = "One Man Show", FontSize = 24 });
+        var logo = new BitmapImage(new Uri("pack://application:,,,/StageBraid.ico"));
+        window.Icon = logo;
+        var heading = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
+        heading.Children.Add(new Image { Source = logo, Width = 36, Height = 36, Margin = new Thickness(0, 0, 10, 0) });
+        heading.Children.Add(new TextBlock { Text = "StageBraid", FontSize = 24, FontWeight = FontWeights.SemiBold });
+        stack.Children.Add(heading);
         stack.Children.Add(new TextBlock { Text = "Choose the private network address for tablet access." });
         stack.Children.Add(addresses);
         addresses.Items.Add("This computer only");
@@ -94,8 +99,9 @@ class Tray : Application
         Button("Open dashboard", () => Process.Start(new ProcessStartInfo(Url) { UseShellExecute = true }));
         Button("Show certificate folder", () => Process.Start("explorer.exe", dir));
         Button("New pairing code", () => File.WriteAllText(FileAt("pair.request"), ""));
-        Button("Revoke all tablets", () => { if (MessageBox.Show("Disconnect all tablets?", "One Man Show", MessageBoxButton.YesNo) == MessageBoxResult.Yes) File.WriteAllText(FileAt("revoke.request"), ""); });
-        var icon = new Forms.NotifyIcon { Icon = System.Drawing.SystemIcons.Application, Visible = true, Text = "One Man Show" };
+        Button("Revoke all tablets", () => { if (MessageBox.Show("Disconnect all tablets?", "StageBraid", MessageBoxButton.YesNo) == MessageBoxResult.Yes) File.WriteAllText(FileAt("revoke.request"), ""); });
+        using var stream = GetResourceStream(logo.UriSource).Stream;
+        var icon = new Forms.NotifyIcon { Icon = new System.Drawing.Icon(stream, Forms.SystemInformation.SmallIconSize), Visible = true, Text = "StageBraid" };
         icon.DoubleClick += (_, _) => { window.Show(); window.Activate(); };
         icon.ContextMenuStrip = new Forms.ContextMenuStrip();
         icon.ContextMenuStrip.Items.Add("Settings", null, (_, _) => window.Show());

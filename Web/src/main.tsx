@@ -123,8 +123,8 @@ function App() {
     <>
       <header>
         <div className="brand">
-          <img src="/brand.svg" />
-          One Man Show
+          <img src="/brand.svg" alt="" />
+          StageBraid
         </div>
         <div className="divider" />
         <button
@@ -328,7 +328,7 @@ function Pair() {
   return (
     <div className="shade">
       <aside>
-        <h2>Pair with One Man Show</h2>
+        <h2>Pair with StageBraid</h2>
         <form
           onSubmit={async (e) => {
             e.preventDefault();
@@ -407,7 +407,7 @@ function Connections({ mini }: { mini: () => void }) {
             </label>
           )}
           {d.id === "easy" && d.status === "Pairing" && (
-            <p>Approve One Man Show in EasyWorship’s Remote menu.</p>
+            <p>Approve StageBraid in EasyWorship’s Remote menu.</p>
           )}
           {!demo && d.status === "Connected" && <VideoSources device={d} />}
           {!demo && d.id === "atem" && (

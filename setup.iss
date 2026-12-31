@@ -1,16 +1,17 @@
 [Setup]
-AppId=OneManShow
-AppName=One Man Show
+AppId=StageBraid
+AppName=StageBraid
+SetupIconFile=Tray\StageBraid.ico
 AppVersion=0.1.0
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=lowest
-DefaultDirName={localappdata}\Programs\OneManShow
+DefaultDirName={localappdata}\Programs\StageBraid
 OutputDir=out
-OutputBaseFilename=OneManShow-Setup
+OutputBaseFilename=StageBraid-Setup
 Compression=lzma2
 SolidCompression=yes
 [Files]
 Source: "out\win-x64\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 [Icons]
-Name: "{autoprograms}\One Man Show"; Filename: "{app}\OneManShow.Tray.exe"; WorkingDir: "{app}"
+Name: "{autoprograms}\StageBraid"; Filename: "{app}\StageBraid.Tray.exe"; WorkingDir: "{app}"

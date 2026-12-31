@@ -7,7 +7,7 @@ using QRCoder;
 
 var builder = WebApplication.CreateBuilder(args);
 var cfg = builder.Configuration;
-var dir = cfg["data"] ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OneManShow");
+var dir = cfg["data"] ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "StageBraid");
 Directory.CreateDirectory(dir);
 var store = new Store(Path.Combine(dir, "show.db"));
 store.Put("version", "1");
