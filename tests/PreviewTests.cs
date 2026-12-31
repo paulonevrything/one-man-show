@@ -123,6 +123,34 @@ public class PreviewTests
     }
 
     [Fact]
+    public void AdjacentItemRecognizesLiveCopyAndRespectsScheduleBounds()
+    {
+        var feed = new SlideFeed();
+        var status = Status(-10);
+        status["schedulerev"]="42";
+        status["black"]=true;
+        feed.Update(status, []);
+        byte[] list = new byte[100];
+        list[0]=2; list[4]=42; list[12]=1; list[28]=1; list[40]=2; list[48]=1;
+        list[56]=3; list[72]=1; list[84]=7; list[92]=1;
+        feed.Update(new JsonObject { ["action"]="ScheduleData" },list);
+        feed.Update(Info(0,""),[]);
+        JsonObject Title(int id,string title) => new() { ["action"]="slideInfo", ["rectype"]=0,
+            ["pres_rowid"]=id, ["slide_rowid"]=0, ["title"]=title };
+        feed.Update(Title(1,"Section"),[]);
+        feed.Update(Title(3,"Section"),[]);
+        Assert.Throws<ScheduleNavigationException>(()=>feed.Adjacent(true));
+        feed.Update(Title(3,"Another"),[]);
+        var request = feed.Adjacent(true);
+        Assert.Equal("3",request["pres_rowid"]!.ToString());
+        Assert.Equal("7",request["slide_rowid"]!.ToString());
+        Assert.True(request["black"]!.GetValue<bool>());
+        Assert.Throws<ScheduleNavigationException>(()=>feed.Adjacent(false));
+        feed.Update(request,[]);
+        Assert.Throws<ScheduleNavigationException>(()=>feed.Adjacent(true));
+    }
+
+    [Fact]
     public async Task InvalidBinaryLengthRejectedBeforeAllocation()
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("{\"size\":999999999}\r\n"));

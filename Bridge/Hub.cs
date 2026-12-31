@@ -171,6 +171,7 @@ public class Hub(Dictionary<string, IMediaAdapter> devices, bool demo, Store sto
     static async Task Dispatch(Peer p, IMediaAdapter adapter, Command c, CancellationToken ct)
     {
         try { await adapter.Execute(c, ct); p.Push(new { type = "sent", id = c.Id }); }
+        catch (ScheduleNavigationException error) { p.Push(new { type = "error", id = c.Id, error = error.Message }); }
         catch (Exception) { p.Push(new { type = "error", id = c.Id, error = "Command unavailable. Check device status." }); }
     }
 }
