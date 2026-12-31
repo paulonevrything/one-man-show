@@ -3,13 +3,12 @@ using System.Text.Json.Nodes;
 
 public static class AtemProvider
 {
-    public static IMediaAdapter Make(Endpoint ep)
+    public static IMediaAdapter Make(Endpoint ep, string? savedHost = null)
     {
 #if ATEM
         return new AtemAdapter(ep);
 #else
-        Console.WriteLine("ATEM requires an SDK-enabled build.");
-        return new Unconfigured("atem");
+        return new AtemMiniAdapter(ep with { Host = savedHost ?? ep.Host });
 #endif
     }
 }
