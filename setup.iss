@@ -1,6 +1,6 @@
 [Setup]
 AppId=OneManShow
-AppName=One Man Show
+AppName=CueWeave
 AppVersion=0.1.0
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -13,4 +13,4 @@ SolidCompression=yes
 [Files]
 Source: "out\win-x64\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 [Icons]
-Name: "{autoprograms}\One Man Show"; Filename: "{app}\OneManShow.Tray.exe"; WorkingDir: "{app}"
+Name: "{autoprograms}\CueWeave"; Filename: "{app}\OneManShow.Tray.exe"; WorkingDir: "{app}"

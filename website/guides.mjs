@@ -8,7 +8,7 @@ export const guides = [
     steps: [
       [
         "What can I control from one screen?",
-        "One Man Show gives each connected app its own panel. You can advance a song in EasyWorship, send a Bible verse from FreeShow and cut to a camera in vMix without switching browser tabs. Each tap goes to the selected app. Advancing one deck leaves the other deck in place.",
+        "CueWeave gives each connected app its own panel. You can advance a song in EasyWorship, send a Bible verse from FreeShow and cut to a camera in vMix without switching browser tabs. Each tap goes to the selected app. Advancing one deck leaves the other deck in place.",
       ],
       [
         "Connect apps on different computers",
@@ -57,7 +57,7 @@ export const guides = [
     slug: "easyworship-remote",
     title: "Control EasyWorship slides from a tablet",
     description:
-      "Enable the EasyWorship remote, approve One Man Show and move between slides and schedule items while keeping vMix camera controls in view.",
+      "Enable the EasyWorship remote, approve CueWeave and move between slides and schedule items while keeping vMix camera controls in view.",
     steps: [
       [
         "Enable remote access",

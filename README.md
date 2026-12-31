@@ -1,4 +1,4 @@
-# One Man Show
+# CueWeave
 
 A self-hosted tablet control desk for a single live operator and a standby tablet. This is a development preview. Rehearse on isolated equipment before using it in a live production.
 

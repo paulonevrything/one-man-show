@@ -2,7 +2,7 @@ import { guides } from "./guides.mjs";
 import { writeFileSync, rmSync } from "node:fs";
 const repo = "https://github.com/paulonevrything/one-man-show";
 const home = {
-  title: "Control Multiple Presentation Apps on One Tablet | One Man Show",
+  title: "Control Multiple Presentation Apps on One Tablet | CueWeave",
   description:
     "Control EasyWorship, FreeShow and vMix from one dashboard. Switch cameras, advance worship slides and run a livestream with the free Windows preview.",
 };
@@ -93,7 +93,7 @@ function siteRoot(value) {
   return u;
 }
 function metadata(g, base) {
-  const title = g.slug ? g.title + " | One Man Show" : g.title;
+  const title = g.slug ? g.title + " | CueWeave" : g.title;
   const url = base ? new URL(path(g), base).href : undefined;
   const image = base ? new URL("dashboard.png", base).href : undefined;
   const data = {
@@ -106,11 +106,11 @@ function metadata(g, base) {
       ? {
           "@type": "TechArticle",
           headline: g.title,
-          about: { "@type": "SoftwareApplication", name: "One Man Show" },
+          about: { "@type": "SoftwareApplication", name: "CueWeave" },
         }
       : {
           "@type": "SoftwareApplication",
-          name: "One Man Show",
+          name: "CueWeave",
           applicationCategory: "MultimediaApplication",
           operatingSystem: "Windows x64",
           offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
@@ -131,7 +131,7 @@ function metadata(g, base) {
       "og:title": title,
       "og:type": g.slug ? "article" : "website",
       "og:description": g.description,
-      "og:site_name": "One Man Show",
+      "og:site_name": "CueWeave",
       "og:url": url,
       "og:image": image,
       "twitter:card": image ? "summary_large_image" : "summary",
