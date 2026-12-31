@@ -1,5 +1,9 @@
 # StageBraid
 
+**[Download the StageBraid Windows x64 installer](https://github.com/paulonevrything/stagebraid/releases/latest/download/StageBraid-Setup.exe)** · [Portable ZIP](https://github.com/paulonevrything/stagebraid/releases/latest/download/StageBraid-win-x64.zip) · [Release notes and checksums](https://github.com/paulonevrything/stagebraid/releases/latest) · [Website and simulator](https://paulonevrything.github.io/stagebraid/)
+
+This unsigned preview includes the .NET runtime. Run the installer and launch **StageBraid** from the Start menu, or extract the entire ZIP and run **StageBraid.Tray.exe**.
+
 A self-hosted tablet control desk for a single live operator and a standby tablet. This is a development preview. Rehearse on isolated equipment before using it in a live production.
 
 ## Try the tablet dashboard
