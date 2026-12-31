@@ -16,7 +16,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: node --test website/pages.test.mjs
       - run: ./build.ps1 -Installer
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
       - run: |
           dotnet build Bridge
           python -m pip install websockets==16.0
@@ -36,3 +39,8 @@ jobs:
             docs/OneManShow.html
             out/*.zip
             out/*.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OneManShow-Website
+          path: out/site/
+          if-no-files-found: error

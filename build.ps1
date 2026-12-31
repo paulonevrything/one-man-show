@@ -29,6 +29,8 @@ dotnet publish Tray -r win-x64 --self-contained true -c Release -o $target
 Check-Exit
 Copy-Item README.md,LICENSE,PHOTOS.md,NOTICES.md -Destination $target
 Compress-Archive -Path "$target/*" -DestinationPath out/OneManShow-win-x64.zip -Force
+node website/build.mjs
+Check-Exit
 if ($Installer) {
     & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" .\setup.iss
     Check-Exit

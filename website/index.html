@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {{metadata}}
+    <link rel="icon" href="brand.svg" />
+    <link rel="stylesheet" href="site.css" />
+  </head>
+  <body id="top">
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="#top"
+          ><img src="brand.svg" width="36" alt="" />One Man Show</a
+        >
+        <nav>
+          <a href="#features">Features</a><a href="#guides">How to</a
+          ><a href="#updates">Updates</a><a href="#support">Support</a>
+        </nav>
+        <a class="btn small" href="#download"
+          ><svg viewBox="0 0 24 24">
+            <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
+          >Download</a
+        >
+      </div>
+    </header>
+    <main>
+      <div class="stage">
+        <div class="wrap hero">
+          <div>
+            <div class="tag"><i></i> Live production control</div>
+            <h1>One tablet.<br /><span>Multiple apps.</span></h1>
+            <p>
+              Control EasyWorship, FreeShow and vMix from one tablet. Advance
+              slides, switch cameras and run your livestream on a local network.
+            </p>
+            <div class="actions">
+              <a class="btn" href="#download"
+                ><svg viewBox="0 0 24 24">
+                  <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
+                >Download free</a
+              >
+              <a class="btn alt" href="OneManShow.html"
+                ><svg viewBox="0 0 24 24"><path d="M6 4v16l13-8z" /></svg>Try
+                simulator</a
+              >
+            </div>
+            <small
+              >Windows x64 &nbsp; · &nbsp; Free &amp; open source &nbsp; ·
+              &nbsp; Preview</small
+            >
+          </div>
+          <a href="OneManShow.html" class="tablet"
+            ><img
+              src="dashboard.png"
+              width="1366"
+              height="850"
+              fetchpriority="high"
+              alt="Try the simulated dashboard with ATEM, vMix, EasyWorship and FreeShow panels"
+          /></a>
+        </div>
+      </div>
+      <section id="features" class="wrap">
+        <div class="tag">Features</div>
+        <h2>Control multiple presentation apps from one dashboard</h2>
+        <div class="grid">
+          <article>
+            <svg viewBox="0 0 24 24">
+              <rect x="2" y="5" width="14" height="14" rx="3" />
+              <path d="M16 10l6-4v12l-6-4" />
+            </svg>
+            <h3>Switch cameras</h3>
+            <p>
+              Take an input live with one tap or preview it before a cut or
+              fade. Control recording and streaming in vMix.
+            </p>
+          </article>
+          <article>
+            <svg viewBox="0 0 24 24">
+              <path d="M2 4h20M4 4v13h16V4M12 17v4m-4 0h8M8 9h8m-8 4h4" />
+            </svg>
+            <h3>Follow the slides</h3>
+            <p>
+              Step through slides and schedule items in EasyWorship or FreeShow.
+              Send a scripture reference live with FreeShow.
+            </p>
+          </article>
+          <article>
+            <svg viewBox="0 0 24 24">
+              <rect x="2" y="4" width="20" height="16" rx="3" />
+              <path d="M10 4v16m0-8h12" />
+            </svg>
+            <h3>Build your layout</h3>
+            <p>
+              Arrange up to four panels, rename inputs and save profiles for
+              different events. Pair a standby tablet for manual takeover.
+            </p>
+          </article>
+        </div>
+        <p class="note">
+          Live ATEM control requires a separate SDK build. You can practice with
+          all four panels in the simulator.
+        </p>
+      </section>
+      <section class="wrap" id="download">
+        <div class="tag">Free download</div>
+        <h2>Get One Man Show</h2>
+        <div class="grid two">
+          <article>
+            <h3>Windows x64</h3>
+            <p id="requirements">
+              {{requirements}} Extract the entire ZIP before opening the tray
+              app.
+            </p>
+            <a class="btn" id="zip" download href="OneManShow-win-x64.zip"
+              >Download Windows ZIP ↓</a
+            ><small id="version"
+              >Unsigned development preview · {{size}} MB</small
+            >
+          </article>
+          <article>
+            <h3>Browser simulator</h3>
+            <p>
+              Practice with sample images and simulated inputs. No equipment or
+              account required. Save a copy to rehearse offline.
+            </p>
+            <a class="btn alt" href="OneManShow.html">Open simulator →</a
+            ><small
+              ><a download href="OneManShow.html"
+                >Download offline simulator</a
+              ></small
+            >
+          </article>
+        </div>
+      </section>
+      <section class="wrap" id="guides">
+        <div class="tag">How to</div>
+        <h2>From setup to first switch</h2>
+        <div class="guide-list">{{guides}}</div>
+        <h3>Quick setup</h3>
+        {{integrations}}
+        <details open>
+          <summary>Start on Windows</summary>
+          <p>
+            Open <b>OneManShow.Tray.exe</b> in the extracted folder. Select
+            <b>This computer only</b>, leave the configuration as
+            <code>{}</code> and choose <b>Apply and restart bridge</b>. Select
+            <b>Open dashboard</b> and look for the amber Simulator badge.
+          </p>
+        </details>
+        <details>
+          <summary>Rehearse a camera switch</summary>
+          <p>
+            Open the <a href="OneManShow.html">simulator</a>. Tap a camera in
+            Direct mode to make it live. Tap Direct to switch to preview first.
+            Choose another camera, then tap Cut for an instant change or Auto
+            for a transition.
+          </p>
+        </details>
+        <details>
+          <summary>Arrange panels and save a profile</summary>
+          <p>
+            In the Windows dashboard, select <b>Edit dashboard</b>. Move your
+            most used apps to the first positions, pick the controls you need
+            and choose <b>Customize</b> to adjust widths and names. Use
+            <b>Save as</b> to create a profile. Recall it from the menu beside
+            the logo.
+          </p>
+        </details>
+        <details>
+          <summary>Pair a tablet on private Wi-Fi</summary>
+          <p>
+            Select the PC’s private LAN address in the tray and restart the
+            bridge. Follow the
+            <a href="README.md" download
+              >included certificate and network instructions</a
+            >
+            on a tablet you administer. Transfer only OneManShow.cer and verify
+            its fingerprint before trusting it. Scan the tray QR code, name the
+            tablet and enter the six-digit code. A second tablet joins read-only
+            until you confirm Take control.
+          </p>
+        </details>
+        <details>
+          <summary>Connect live equipment</summary>
+          <p>
+            Rehearse on isolated equipment first. Enable the relevant remote API
+            and start your production apps. Use the live setup examples in the
+            <a href="README.md" download>setup manual</a> to configure the tray
+            and restart. Adding any endpoint puts the entire bridge in live
+            mode. Commands can affect real equipment immediately. Keep control
+            ports private. Restore <code>{}</code> and restart to return to
+            simulation.
+          </p>
+        </details>
+      </section>
+      <section class="wrap" id="support">
+        <div class="tag">Support</div>
+        <h2>Get help or suggest a change</h2>
+        <p>
+          <a
+            href="https://github.com/paulonevrything/one-man-show/issues?q=is%3Aissue"
+            >Search existing reports</a
+          >
+          first. GitHub requires sign-in to post. Reports are public. Remove
+          pairing codes, credentials, certificates, network addresses and
+          private show content from text and screenshots.
+        </p>
+        <div class="grid">{{feedback}}</div>
+      </section>
+      <section class="wrap" id="updates">
+        <div class="tag">Updates</div>
+        <h2>Development log</h2>
+        <a href="https://github.com/paulonevrything/one-man-show/issues"
+          >Track open issues and feature requests ↗</a
+        >
+        <p>Recent changes on GitHub may be ahead of the Windows download.</p>
+        <div id="changes"></div>
+        <a href="https://github.com/paulonevrything/one-man-show/commits/main/"
+          >See all changes on GitHub ↗</a
+        >
+      </section>
+    </main>
+    <footer class="wrap bar">
+      <a class="brand" href="#top"
+        ><img src="brand.svg" width="30" alt="" />One Man Show</a
+      ><a href="#support">Report a bug or request a feature</a
+      ><a href="https://github.com/paulonevrything/one-man-show"
+        >Source code ↗</a
+      >
+    </footer>
+    <script src="updates.js"></script>
+  </body>
+</html>
