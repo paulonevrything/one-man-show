@@ -727,6 +727,7 @@ function InputPreview({ id, kind }: { id: string; kind?: string }) {
   );
 }
 function Inputs({ p, d, demo }: { p: Panel; d?: Device; demo: boolean }) {
+  const localMixer = useBridge((s) => s.destinations.vmix?.local);
   const realMixer = !demo && (p.id === "vmix" || p.id === "atem");
   const vmix = realMixer && p.id === "vmix";
   const inputs = mixerInputs(d?.inputs, vmix ? p.hiddenInputs : undefined);
@@ -789,7 +790,7 @@ function Inputs({ p, d, demo }: { p: Panel; d?: Device; demo: boolean }) {
               >
                 {realMixer && (
                   <Motion app={p.id} id={i.id}>
-                    {p.id === "vmix" ? (
+                    {p.id === "vmix" && localMixer ? (
                       <InputPreview id={i.id} kind={i.kind} />
                     ) : (
                       <small>Assign NDI in Connections</small>

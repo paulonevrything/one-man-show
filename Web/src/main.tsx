@@ -358,7 +358,7 @@ function Pair() {
   );
 }
 function Connections({ mini }: { mini: () => void }) {
-  const { devices, demo, active, ready, loaded, startup, pending } =
+  const { devices, demo, active, ready, loaded, startup, pending, destinations } =
     useBridge();
   return (
     <>
@@ -367,12 +367,22 @@ function Connections({ mini }: { mini: () => void }) {
           ? "Simulator · Sample images and controls. No production devices are connected."
           : "Startup choices are saved automatically and apply the next time the bridge starts. Connecting now won’t change them."}
       </p>
+      {!demo && <p>Set each app’s computer and port in the Windows bridge under Edit app addresses and ports.</p>}
       {Object.values(devices).map((d) => (
         <div className="connectionApp" key={d.id}>
           <div className="row">
             <i className={"dot " + (d.status === "Connected" ? "green" : "")} />
             <div className="connectionName">
               {names[d.id]}
+              {destinations[d.id] && (
+                <small>
+                  {destinations[d.id]?.local && "Bridge PC · "}
+                  {destinations[d.id]?.host || "Automatic discovery"}
+                  {destinations[d.id]?.port
+                    ? " · Port " + destinations[d.id]?.port
+                    : " · Auto port"}
+                </small>
+              )}
               <small>
                 {!ready
                   ? "Bridge offline"
@@ -418,9 +428,6 @@ function Connections({ mini }: { mini: () => void }) {
           )}
         </div>
       ))}
-      {!demo && Object.keys(startup).length < 4 && (
-        <p>Configure other apps in the Windows bridge.</p>
-      )}
       <p>
         {active ? "Active controller" : "Read-only backup"} · {location.host}
       </p>

@@ -15,7 +15,6 @@ public record DeviceState(string Id, string Status, string[] Controls,
     string? NextSection = null, string? NextText = null, bool Logo = false,
     ScheduleEntry[]? Schedule = null, string? ScheduleRevision = null, ScheduleView? Browsing = null,
     OverlayChannel[]? Overlays = null);
-public record Endpoint(string Host = "", int Port = 0);
 public interface IMediaAdapter
 {
     DeviceState State { get; }

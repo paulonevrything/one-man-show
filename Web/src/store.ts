@@ -83,6 +83,7 @@ export function initial(): Profile {
   };
 }
 type Connection = {
+  destinations: Partial<Record<Id, { host: string; port: number; local: boolean }>>;
   atemHost?: string | null;
   startup: Partial<Record<Id, boolean>>;
   loaded?: Id[];
@@ -96,6 +97,7 @@ type Connection = {
   pending: Record<string, string>;
 };
 export const useBridge = create<Connection>(() => ({
+  destinations: {},
   startup: {},
   devices: {},
   ready: false,
@@ -155,12 +157,13 @@ export async function connect() {
         startup: {},
         loaded: undefined,
         atemHost: undefined,
+        destinations: {},
         ready: true,
         demo: m.demo,
         devices: Object.fromEntries(m.devices.map((d: Device) => [d.id, d])),
       });
     if (m.type === "connections")
-      set({ startup: m.startup, loaded: m.loaded, atemHost: m.atemHost });
+      set({ startup: m.startup, loaded: m.loaded, atemHost: m.atemHost, destinations: m.destinations ?? {} });
     if (m.type === "role") set({ active: m.active, available: m.available });
     if (m.type === "delta")
       set((s) => ({ devices: { ...s.devices, [m.device.id]: m.device } }));

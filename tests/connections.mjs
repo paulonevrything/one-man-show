@@ -14,6 +14,7 @@ const counts = { easy: 0, vmix: 0 };
 const servers = [];
 const functions = [], takes = [], devices = {};
 async function listen(id) {
+  const host = id === "easy" ? "127.0.0.2" : "127.0.0.3";
   const server = createServer(socket => {
     counts[id]++;
     socket.on("error", () => {});
@@ -109,12 +110,13 @@ async function stop() {
   }
 }
 try {
-  await writeFile(join(dir, "devices.json"), JSON.stringify({
-    easy: await listen("easy"), vmix: await listen("vmix")
-  }));
+  const easy = await listen("easy"), vmix = await listen("vmix");
+  await writeFile(join(dir, "devices.json"), JSON.stringify({ easy, vmix }));
   await start();
   await until(() => counts.easy === 1 && counts.vmix === 1);
   assert.deepEqual(settings.startup, { easy: true, vmix: true });
+  assert.deepEqual(settings.destinations.easy, { ...easy, local: true });
+  assert.deepEqual(settings.destinations.vmix, { ...vmix, local: true });
   await until(() => devices.easy?.schedule?.[0]?.title && devices.vmix?.overlays?.length);
   command("easy","browseSlides","7");
   await until(() => devices.easy.browsing?.slides[1].ready);
@@ -180,6 +182,11 @@ try {
   await start();
   assert.equal(settings.atemHost, "");
   assert.deepEqual(settings.startup, {});
+  await stop();
+  await writeFile(join(dir, "devices.json"), JSON.stringify({ atem: { host: "127.0.0.4", port: 49910 } }));
+  await start();
+  assert.equal(settings.atemHost, "127.0.0.4");
+  assert.equal(settings.destinations.atem.port, 49910);
   console.log("Passed independent reconnect, persisted startup and manual load");
 } finally {
   await stop();

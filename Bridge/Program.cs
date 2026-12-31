@@ -19,8 +19,16 @@ var previewHost = cfg.GetValue("simulatorPreview",false)
     ? Environment.GetEnvironmentVariable("CODEX_PREVIEW_HOST") ?? throw new InvalidOperationException("Missing preview hostname")
     : null;
 var configFile = Path.Combine(dir, "devices.json");
-var real = previewHost == null && File.Exists(configFile) ? JsonSerializer.Deserialize<Dictionary<string, Endpoint>>(File.ReadAllText(configFile), Hub.Json)! : new();
+var real = previewHost == null && File.Exists(configFile) ? Endpoint.Parse(File.ReadAllText(configFile)) : new();
 var demo = real.Count == 0;
+// A dashboard override belongs to the ATEM configuration it was saved against.
+if (!demo)
+{
+    var configured = real.GetValueOrDefault("atem")?.Host ?? "";
+    if (store.Get("configuredAtem") is string previous && previous != configured)
+        store.Delete("atemHost");
+    store.Put("configuredAtem", configured);
+}
 IMediaAdapter Make(string id)
 {
     if (demo) return new Simulator(id);
@@ -35,7 +43,7 @@ IMediaAdapter Make(string id)
     };
 }
 var devices = ids.ToDictionary(id => id, Make);
-var hub = new Hub(devices, demo, store);
+var hub = new Hub(devices, demo, store, real);
 var lan = cfg["lan"] != null || cfg.GetValue("tls", false);
 var ip = IPAddress.Parse(cfg["lan"] ?? "127.0.0.1");
 if (cfg["lan"] != null && !Private(ip)) throw new Exception("Use a private IPv4 interface");
@@ -109,10 +117,7 @@ if (!demo && OperatingSystem.IsWindows())
     app.MapGet("/ws/video/{appId}/{id}", (HttpContext ctx, string appId, string id) =>
         motion.Watch(ctx, appId, id, () => !lan || Desktop(ctx) || store.Get("tablet:" + Session(ctx)) != null));
 }
-if (OperatingSystem.IsWindows() && devices["vmix"] is VmixAdapter mixer &&
-    (real["vmix"].Host is "127.0.0.1" or "::1" ||
-     string.Equals(real["vmix"].Host, "localhost", StringComparison.OrdinalIgnoreCase) ||
-     string.Equals(real["vmix"].Host, Environment.MachineName, StringComparison.OrdinalIgnoreCase)))
+if (OperatingSystem.IsWindows() && devices["vmix"] is VmixAdapter mixer && real["vmix"].IsLocal())
 {
     var previews = new InputPreviews(mixer, dir);
     app.MapGet("/api/v1/vmix/preview/{key:guid}", (Guid key, HttpContext ctx) => previews.Get(key, ctx));

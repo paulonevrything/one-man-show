@@ -39,20 +39,28 @@ Use a trusted private LAN with client isolation turned off. Wire the production 
 
 ## Live setup
 
+### Apps on separate computers
+
+Run one Windows bridge. In its tray, choose **Edit app addresses and ports**, check the apps you use and enter each computer’s LAN IP or hostname. Use the switcher’s IPv4 address for ATEM. Select **Use these addresses**, then **Apply and restart bridge** when a brief interruption is safe. **This computer only** limits dashboard access. It still permits outbound connections to other computers. Phones and tablets connect to the bridge.
+
+For example, the bridge could run on 192.168.1.10, vMix on .11, EasyWorship on .12, FreeShow on .13 and ATEM on .14. Use stable addresses. Enable each remote API on its own machine and permit access from the bridge on the trusted LAN. Leave the port blank for vMix TCP 8099, FreeShow TCP 5505, ATEM UDP 9910 or EasyWorship discovery. If multicast discovery is unavailable, enter the current EasyWorship Remote TCP port alongside its host. Approve pairing on that computer.
+
+Check each destination in **Connections**. Remote controls and slide text work independently of video. For remote video, enable NDI output on the source machine and select its feed under **Video sources**. Window capture and vMix snapshots require the application to run on the bridge PC.
+
 Open **Connections** from the dashboard header. **Reconnect** restarts only the selected app’s connection. The same button appears in its panel header (a circular arrow on narrow screens). A successful retry shows a green status dot. EasyWorship may require approval in its Remote menu.
 
 **Load on startup** is saved per app on the bridge. Changes take effect at the next bridge start and leave the current show running. Unchecked apps remain available via **Connect** in Connections. This loads the app for this session without changing its startup choice. The bridge connects to running applications and does not launch their desktop executables. Only the active controller can make changes. Profiles still determine panel order and how many panels are visible.
 
 On Windows, set `"easy": {"host":"127.0.0.1"}` without a port to detect the local EasyWorship process’s single listening port on each connection attempt. An explicit port stays fixed. Other hosts use the existing network discovery settings.
 
-In the tray replace `{}` with a JSON object and restart. **Any configured endpoint enables live mode for the entire bridge**. Omitted devices remain offline. Restoring `{}` and restarting returns to simulation. Command buttons send real actions immediately. Recording and streaming stop require confirmation in the dashboard.
+Alternatively, edit the tray JSON directly and restart. **Any configured endpoint enables live mode for the entire bridge**. Omitted devices remain offline unless configured separately in the dashboard. Restoring `{}` and restarting returns to simulation. Command buttons send real actions immediately. Recording and streaming stop require confirmation in the dashboard.
 
 ```json
 {
-  "vmix": {"host":"127.0.0.1","port":8099},
-  "easy": {"host":"192.168.1.11"},
-  "free": {"host":"192.168.1.12","port":5505},
-  "atem": {"host":"192.168.1.13"}
+  "vmix": {"host":"192.168.1.11","port":8099},
+  "easy": {"host":"192.168.1.12"},
+  "free": {"host":"192.168.1.13","port":5505},
+  "atem": {"host":"192.168.1.14"}
 }
 ```
 

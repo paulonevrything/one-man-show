@@ -26,9 +26,7 @@ internal sealed class MotionPreviews(Dictionary<string, IMediaAdapter> devices,
         .ToDictionary(kv => kv.Key, kv => kv.Value!.ToString()));
     readonly string helper = Path.Combine(AppContext.BaseDirectory, "Capture", "StageBraid.Capture.exe");
     bool Local(string app) => app is "easy" or "vmix" && File.Exists(helper) &&
-        endpoints.TryGetValue(app, out var ep) && (ep.Host is "127.0.0.1" or "::1" ||
-        string.Equals(ep.Host, "localhost", StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(ep.Host, Environment.MachineName, StringComparison.OrdinalIgnoreCase));
+        endpoints.TryGetValue(app, out var ep) && ep.IsLocal();
     bool Valid(string app, string id) => (app == "mini" && id is "program" or "monitor" or "1" or "2" or "3" or "4") ||
         devices.TryGetValue(app, out var device) &&
         device.State.Status == "Connected" && (app is "vmix" or "atem"

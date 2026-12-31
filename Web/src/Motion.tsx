@@ -9,6 +9,7 @@ type Settings = {
 };
 
 export function VideoSources({ device }: { device: Device }) {
+  const remote = useBridge((s) => s.destinations[device.id]?.local === false);
   const active = useBridge((s) => s.active);
   const [options, set] = useState<Settings>();
   const [saving, busy] = useState(false);
@@ -99,7 +100,9 @@ export function VideoSources({ device }: { device: Device }) {
             },
           )}
           <p>
-            {app === "vmix"
+            {remote && (app === "vmix" || app === "easy")
+              ? "Select an NDI feed from the other computer for video. Controls work without a feed."
+              : app === "vmix"
               ? "Keep each input visible in vMix or assign a dedicated NDI source."
               : app === "easy"
                 ? "Uses the main EasyWorship output. Next slide text stays below it."
