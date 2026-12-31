@@ -8,7 +8,7 @@ import {
   Video,
 } from "lucide-react";
 import { Motion } from "./Motion";
-import { useBridge } from "./store";
+import { send, useBridge } from "./store";
 
 type Config = {
   routes: Record<string, string>;
@@ -25,12 +25,117 @@ function name(id: string) {
       ? "HDMI monitor"
       : "HDMI " + id;
 }
+function MiniControls() {
+  const { active, ready, devices, pending, atemHost, loaded } = useBridge();
+  const [address, edit] = useState(atemHost ?? "");
+  useEffect(() => edit(atemHost ?? ""), [atemHost]);
+  const atem = devices.atem;
+  const connected = ready && atem?.status === "Connected";
+  const locked =
+    !active ||
+    !ready ||
+    Object.values(pending).some((p) => p.startsWith("atem"));
+  const changed = address.trim() !== atemHost;
+  const disabled = locked || !connected || (changed && atemHost != null);
+  const status = !ready
+    ? "Bridge offline"
+    : atemHost === ""
+      ? "Not configured"
+      : !loaded?.includes("atem")
+        ? "Not loaded"
+        : (atem?.status ?? "Offline");
+  return (
+    <section aria-label="ATEM Mini switcher">
+      <form
+        className="miniNetwork"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!locked && address.trim())
+            send("atem", changed ? "address" : "reconnect", address.trim());
+        }}
+      >
+        <strong role="status">
+          <i className={"dot " + (connected ? "green" : "")} /> Ethernet ·{" "}
+          {status}
+        </strong>
+        {atemHost != null && (
+          <>
+            <input
+              aria-label="ATEM Mini IPv4 address"
+              placeholder="192.168.1.13"
+              inputMode="decimal"
+              value={address}
+              disabled={locked}
+              onChange={(e) => edit(e.target.value)}
+            />
+            <button className="secondary" disabled={locked || !address.trim()}>
+              {changed || !atemHost ? "Connect" : "Reconnect"}
+            </button>
+            {atemHost && (
+              <button
+                type="button"
+                disabled={locked}
+                onClick={() => send("atem", "address", "")}
+              >
+                Forget IP
+              </button>
+            )}
+          </>
+        )}
+      </form>
+      {!atemHost && atemHost != null && (
+        <p className="miniNote">
+          Enter the Mini’s IP address on your local network. USB provides video
+          separately.
+        </p>
+      )}
+      {(["program", "preview"] as const).map((bus) => {
+        const live = bus === "program";
+        const selected = connected ? atem?.[bus] : undefined;
+        const action = live ? "cut" : "auto";
+        return (
+          <div className={"miniBus " + bus} key={bus}>
+            <strong>
+              {live ? "Live" : "Preview"}
+              <small>
+                {selected
+                  ? ports.slice(2).includes(selected)
+                    ? name(selected)
+                    : "Source " + selected
+                  : "—"}
+              </small>
+            </strong>
+            {ports.slice(2).map((id) => (
+              <button
+                key={id}
+                disabled={disabled}
+                aria-pressed={selected === id}
+                aria-label={(live ? "Take live HDMI " : "Preview HDMI ") + id}
+                onClick={() => send("atem", "inputs", id, !live)}
+              >
+                {id}
+              </button>
+            ))}
+            <button disabled={disabled} onClick={() => send("atem", action)}>
+              {action.toUpperCase()}
+            </button>
+          </div>
+        );
+      })}
+      <p className="miniNote">
+        Live switches immediately. Choose Preview first, then Cut or Auto to
+        take it live.
+      </p>
+    </section>
+  );
+}
 export function MiniMonitor() {
   const [data, setData] = useState<Config>();
   const [focus, zoom] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, report] = useState("");
   const active = useBridge((s) => s.active);
+  const ready = useBridge((s) => s.ready);
   const atem = useBridge((s) => s.devices.atem);
   async function scan() {
     setBusy(true);
@@ -79,8 +184,8 @@ export function MiniMonitor() {
     const external = id === "program" || id === "monitor";
     const Icon =
       id === "program" ? Usb : id === "monitor" ? MonitorPlay : Video;
-    const live = atem?.status === "Connected" && atem.program === id;
-    const cue = atem?.status === "Connected" && atem.preview === id;
+    const live = ready && atem?.status === "Connected" && atem.program === id;
+    const cue = ready && atem?.status === "Connected" && atem.preview === id;
     return (
       <section
         key={id}
@@ -90,7 +195,8 @@ export function MiniMonitor() {
           <Icon />
           <strong>{name(id)}</strong>
           <span className="spacer" />
-          {live ? <small>LIVE</small> : cue ? <small>PVW</small> : null}
+          {live && <small>LIVE</small>}
+          {cue && <small>PVW</small>}
           {(selected || focus) && (
             <button
               aria-label={focus ? "Show all feeds" : "Enlarge " + name(id)}
@@ -140,6 +246,7 @@ export function MiniMonitor() {
   }
   return (
     <>
+      <MiniControls />
       <div className="miniTools">
         <small>
           {data?.desktop
@@ -172,7 +279,7 @@ export function MiniMonitor() {
         {active
           ? "Source choices save automatically and are visible to paired dashboards."
           : "Read-only preview."}{" "}
-        This monitor never switches the ATEM.
+        Assigning video sources does not switch the ATEM.
       </p>
     </>
   );

@@ -75,6 +75,7 @@ export function initial(): Profile {
   };
 }
 type Connection = {
+  atemHost?: string | null;
   startup: Partial<Record<Id, boolean>>;
   loaded?: Id[];
   devices: Partial<Record<Id, Device>>;
@@ -145,11 +146,13 @@ export async function connect() {
       set({
         startup: {},
         loaded: undefined,
+        atemHost: undefined,
         ready: true,
         demo: m.demo,
         devices: Object.fromEntries(m.devices.map((d: Device) => [d.id, d])),
       });
-    if (m.type === "connections") set({ startup: m.startup, loaded: m.loaded });
+    if (m.type === "connections")
+      set({ startup: m.startup, loaded: m.loaded, atemHost: m.atemHost });
     if (m.type === "role") set({ active: m.active, available: m.available });
     if (m.type === "delta")
       set((s) => ({ devices: { ...s.devices, [m.device.id]: m.device } }));

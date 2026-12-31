@@ -825,6 +825,70 @@ aside.miniDialog {
 .miniDialog > .row {
   min-height: 36px;
 }
+.miniNetwork {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 14px;
+  font-size: 14px;
+}
+.miniNetwork strong {
+  margin-right: auto;
+}
+.miniNetwork input {
+  flex: 0 1 165px;
+}
+.miniBus {
+  display: grid;
+  grid-template-columns: 86px repeat(4, minmax(0, 1fr)) 90px;
+  gap: 8px;
+  margin-top: 8px;
+  align-items: center;
+  --bus: #ff6071;
+}
+.miniBus.preview {
+  --bus: #51dcaa;
+}
+.miniBus strong {
+  color: var(--bus);
+}
+.miniBus small {
+  display: block;
+  color: #d0d7e4;
+  font-size: 12px;
+}
+.miniBus button {
+  min-height: 46px;
+  background: #252d3b;
+  border: 1px solid #404e64;
+  font-weight: 700;
+}
+.miniBus button[aria-pressed="true"] {
+  background: var(--bus);
+  color: #0c0f14;
+  opacity: 1;
+}
+.miniBus button:last-child {
+  background: #39465c;
+  font-size: 13px;
+}
+@media (max-width: 560px) {
+  .miniNetwork strong {
+    width: 100%;
+  }
+  .miniNetwork input {
+    flex: 1 1 126px;
+  }
+  .miniBus {
+    grid-template-columns: 60px repeat(4, minmax(0, 1fr)) 54px;
+    gap: 4px;
+    font-size: 14px;
+  }
+  .miniBus button {
+    padding: 0;
+  }
+}
 .miniTools {
   display: flex;
   align-items: center;

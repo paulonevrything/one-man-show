@@ -413,7 +413,7 @@ function Connections({ mini }: { mini: () => void }) {
           {!demo && d.id === "atem" && (
             <button className="secondary" onClick={mini}>
               <MonitorPlay />
-              ATEM Mini video
+              ATEM Mini controls & video
             </button>
           )}
         </div>
