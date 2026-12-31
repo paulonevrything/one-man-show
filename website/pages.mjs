@@ -1,6 +1,6 @@
 import { guides } from "./guides.mjs";
 import { writeFileSync, rmSync } from "node:fs";
-const repo = "https://github.com/paulonevrything/one-man-show";
+const repo = "https://api.github.com/repositories/1512563676";
 const home = {
   title: "Control Multiple Presentation Apps on One Tablet | StageBraid",
   description:
@@ -60,9 +60,7 @@ const feedback = support
       label +
       "</h3><p>" +
       description +
-      '</p><a href="' +
-      repo +
-      "/issues/new?" +
+      '</p><a href="https://github.com/paulonevrything?tab=repositories" data-github="/issues/new?' +
       escape(query.toString()) +
       '">Open ' +
       kind.toLowerCase() +
@@ -116,7 +114,7 @@ function metadata(g, base) {
           offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
           sameAs: repo,
           downloadUrl: base
-            ? new URL("OneManShow-win-x64.zip", base).href
+            ? new URL("StageBraid-win-x64.zip", base).href
             : undefined,
         }),
   };
@@ -189,14 +187,13 @@ export function generate(template, dir, siteURL) {
       escape(g.description) +
       "</p>" +
       steps +
-      '<div class="actions"><a class="btn" href="index.html#download">Download free</a><a class="btn alt" href="OneManShow.html">Try simulator</a></div><p><a href="README.md" download>Download setup manual</a> · <a href="index.html#support">Ask a question or report a bug</a></p></section><section><h2>Related guides</h2><div class="guide-list">' +
+      '<div class="actions"><a class="btn" href="index.html#download">Download free</a><a class="btn alt" href="StageBraid.html">Try simulator</a></div><p><a href="README.md" download>Download setup manual</a> · <a href="index.html#support">Ask a question or report a bug</a></p></section><section><h2>Related guides</h2><div class="guide-list">' +
       links(g) +
       "</div></section></main>";
     write(
       path(g),
       page
         .replace(/<main>[\s\S]*?<\/main>/, "<main></main>")
-        .replace('    <script src="updates.js"></script>', "")
         .replaceAll('href="#', 'href="index.html#')
         .replace("<main></main>", () => content)
         .replace("{{metadata}}", () => metadata(g, base)),

@@ -41,7 +41,7 @@
                   <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
                 >Download free</a
               >
-              <a class="btn alt" href="OneManShow.html"
+              <a class="btn alt" href="StageBraid.html"
                 ><svg viewBox="0 0 24 24"><path d="M6 4v16l13-8z" /></svg>Try
                 simulator</a
               >
@@ -51,7 +51,7 @@
               &nbsp; Preview</small
             >
           </div>
-          <a href="OneManShow.html" class="tablet"
+          <a href="StageBraid.html" class="tablet"
             ><img
               src="dashboard.png"
               width="1366"
@@ -110,14 +110,14 @@
           <article>
             <h3>Windows x64</h3>
             <p id="requirements">
-              {{requirements}} Extract the entire ZIP before opening the tray
-              app.
+              {{requirements}} If using the ZIP, extract it before opening the tray app.
             </p>
-            <a class="btn" id="zip" download="StageBraid-win-x64.zip" href="OneManShow-win-x64.zip"
+            <a class="btn" id="zip" download="StageBraid-win-x64.zip" href="StageBraid-win-x64.zip"
               >Download Windows ZIP ↓</a
             ><small id="version"
               >Unsigned development preview · {{size}} MB</small
             >
+            {{installer}}
           </article>
           <article>
             <h3>Browser simulator</h3>
@@ -125,9 +125,9 @@
               Practice with sample images and simulated inputs. No equipment or
               account required. Save a copy to rehearse offline.
             </p>
-            <a class="btn alt" href="OneManShow.html">Open simulator →</a
+            <a class="btn alt" href="StageBraid.html">Open simulator →</a
             ><small
-              ><a download="StageBraid.html" href="OneManShow.html"
+              ><a download="StageBraid.html" href="StageBraid.html"
                 >Download offline simulator</a
               ></small
             >
@@ -143,7 +143,7 @@
         <details open>
           <summary>Start on Windows</summary>
           <p>
-            Open <b>OneManShow.Tray.exe</b> in the extracted folder. Select
+            Launch <b>StageBraid</b> from the Start menu after installation or open <b>StageBraid.Tray.exe</b> in the extracted folder. Select
             <b>This computer only</b>, leave the configuration as
             <code>{}</code> and choose <b>Apply and restart bridge</b>. Select
             <b>Open dashboard</b> and look for the amber Simulator badge.
@@ -152,7 +152,7 @@
         <details>
           <summary>Rehearse a camera switch</summary>
           <p>
-            Open the <a href="OneManShow.html">simulator</a>. Tap a camera in
+            Open the <a href="StageBraid.html">simulator</a>. Tap a camera in
             Direct mode to make it live. Tap Direct to switch to preview first.
             Choose another camera, then tap Cut for an instant change or Auto
             for a transition.
@@ -176,7 +176,7 @@
             <a href="README.md" download
               >included certificate and network instructions</a
             >
-            on a tablet you administer. Transfer only OneManShow.cer and verify
+            on a tablet you administer. Transfer only StageBraid.cer and verify
             its fingerprint before trusting it. Scan the tray QR code, name the
             tablet and enter the six-digit code. A second tablet joins read-only
             until you confirm Take control.
@@ -200,7 +200,7 @@
         <h2>Get help or suggest a change</h2>
         <p>
           <a
-            href="https://github.com/paulonevrything/one-man-show/issues?q=is%3Aissue"
+            href="https://github.com/paulonevrything?tab=repositories" data-github="/issues?q=is%3Aissue"
             >Search existing reports</a
           >
           first. GitHub requires sign-in to post. Reports are public. Remove
@@ -212,12 +212,12 @@
       <section class="wrap" id="updates">
         <div class="tag">Updates</div>
         <h2>Development log</h2>
-        <a href="https://github.com/paulonevrything/one-man-show/issues"
+        <a href="https://github.com/paulonevrything?tab=repositories" data-github="/issues"
           >Track open issues and feature requests ↗</a
         >
         <p>Recent changes on GitHub may be ahead of the Windows download.</p>
         <div id="changes"></div>
-        <a href="https://github.com/paulonevrything/one-man-show/commits/main/"
+        <a href="https://github.com/paulonevrything?tab=repositories" data-github="/commits/main/"
           >See all changes on GitHub ↗</a
         >
       </section>
@@ -226,7 +226,7 @@
       <a class="brand" href="#top"
         ><img src="brand.svg" width="30" alt="" />StageBraid</a
       ><a href="#support">Report a bug or request a feature</a
-      ><a href="https://github.com/paulonevrything/one-man-show"
+      ><a href="https://github.com/paulonevrything?tab=repositories" data-github=""
         >Source code ↗</a
       >
     </footer>

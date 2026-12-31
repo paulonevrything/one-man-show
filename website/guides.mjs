@@ -132,7 +132,7 @@ export const guides = [
       ],
       [
         "Trust the correct bridge",
-        "Select the PC’s LAN address in the tray and restart. Use Show certificate folder. Transfer only OneManShow.cer by a trusted method and compare the fingerprint with the original. Install it only on tablets you administer. A trusted certificate authority can authenticate other sites. Follow the setup manual for your tablet and remove trust when retiring the bridge.",
+        "Select the PC’s LAN address in the tray and restart. Use Show certificate folder. Transfer only StageBraid.cer by a trusted method and compare the fingerprint with the original. Install it only on tablets you administer. A trusted certificate authority can authenticate other sites. Follow the setup manual for your tablet and remove trust when retiring the bridge.",
       ],
       [
         "Pair and test",
