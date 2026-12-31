@@ -4,13 +4,15 @@ using System.Threading.Channels;
 public record Command(string Id, string Device, string Action, string? Value = null, string Bus = "program");
 public record Source(string Id, string Name, string? Kind = null);
 public record ScheduleEntry(long Id, int Slides, string? Title = null);
+public record ScheduleSlide(string Id, string? Title = null, string? Text = null, bool Ready = false);
+public record ScheduleView(string Item, ScheduleSlide[] Slides);
 public record DeviceState(string Id, string Status, string[] Controls,
     Source[]? Inputs = null, string? Program = null, string? Preview = null,
     bool? Recording = null, bool? Streaming = null, bool? Listening = null,
     string? Title = null, int? Slide = null, int? Total = null, string? Text = null, int Item = 0,
     bool? Black = null, bool? Clear = null, string? Section = null,
     string? NextSection = null, string? NextText = null, bool Logo = false,
-    ScheduleEntry[]? Schedule = null);
+    ScheduleEntry[]? Schedule = null, string? ScheduleRevision = null, ScheduleView? Browsing = null);
 public record Endpoint(string Host = "", int Port = 0);
 public interface IMediaAdapter
 {

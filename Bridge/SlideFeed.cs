@@ -33,6 +33,36 @@ public sealed class SlideFeed
     Row[] rows = [];
     long? scheduleRevision;
     ScheduleEntry[]? schedule;
+    Dictionary<long, Row[]> scheduleRows = [];
+    ScheduleView? browsing;
+    JsonObject? status;
+
+    public List<JsonObject> Browse(string? item)
+    {
+        if (scheduleRevision == null || !long.TryParse(item, out var id) || !scheduleRows.TryGetValue(id, out var slides))
+            throw new ArgumentException("Unknown schedule item");
+        browsing = new(id.ToString(), slides.Select(row => new ScheduleSlide(row.Id.ToString())).ToArray());
+        return slides.Select(row => new JsonObject {
+            ["action"]="getSlideInfo", ["rectype"]=0, ["pres_rowid"]=id,
+            ["slide_rowid"]=row.Id, ["revision"]=row.Revision
+        }).ToList();
+    }
+
+    public JsonObject Activate(string? target)
+    {
+        // Validate against the current roster, including its full 64-bit revision.
+        if (target?.Split(':') is not [var revision, var item, var slide] ||
+            status == null || revision != scheduleRevision?.ToString() ||
+            browsing?.Item != item || !browsing.Slides.Any(s => s.Id == slide && s.Ready))
+            throw new ArgumentException("Schedule changed or slide unavailable");
+        return new JsonObject {
+            ["action"]="status", ["rectype"]=kind, ["pres_rowid"]=long.Parse(item),
+            ["slide_rowid"]=long.Parse(slide), ["pres_no"]=0, ["slide_no"]=0,
+            ["schedulerev"]=revision, ["liverev"]=live.ToString(),
+            ["permissions"]=Number(status["permissions"]), ["imagehash"]=status["imagehash"]?.ToString() ?? "",
+            ["black"]=false, ["clear"]=false, ["logo"]=false
+        };
+    }
 
     // ScheduleData has a count and revision followed by variable-length presentations.
     // Each presentation has a 28-byte header and 16 bytes per slide.
@@ -43,6 +73,7 @@ public sealed class SlideFeed
         data = data[12..];
         if (count < 0 || count > data.Length / 28 || count > 4096) return;
         var items = new ScheduleEntry[count];
+        Dictionary<long, Row[]> next = [];
         for (var i = 0; i < count; i++)
         {
             if (data.Length < 28) return;
@@ -50,9 +81,18 @@ public sealed class SlideFeed
             var slides = BinaryPrimitives.ReadInt32LittleEndian(data[16..]);
             if (slides < 0 || slides > (data.Length - 28) / 16) return;
             items[i] = new(id, slides);
+            var slideRows = new Row[slides];
+            for (int j = 0; j < slides; j++)
+            {
+                var pair = data[(28 + 16 * j)..];
+                slideRows[j] = new(BinaryPrimitives.ReadInt64LittleEndian(pair),
+                    BinaryPrimitives.ReadInt64LittleEndian(pair[8..]));
+            }
+            next[id] = slideRows;
             data = data[(28 + slides * 16)..];
         }
         schedule = items;
+        scheduleRows = next;
         foreach (var item in items)
             requests.Add(new() { ["action"] = "getSlideInfo", ["pres_rowid"] = item.Id,
                 ["rectype"] = 0, ["slide_rowid"] = 0, ["revision"] = 1 });
@@ -80,10 +120,13 @@ public sealed class SlideFeed
         switch (msg["action"]?.ToString())
         {
             case "status":
+                status = msg;
                 if (long.TryParse(msg["schedulerev"]?.ToString(), out var revision) && revision != scheduleRevision)
                 {
                     scheduleRevision = revision;
                     schedule = null;
+                    scheduleRows.Clear();
+                    browsing = null;
                     requests.Add(new() { ["action"] = "GetScheduleData" });
                 }
                 black = Flag(msg["black"]);
@@ -135,6 +178,17 @@ public sealed class SlideFeed
                     requests.Add(Info(rows[index + 1].Id, rows[index + 1].Revision));
                 break;
             case "slideInfo":
+                if (browsing != null && Number(msg["rectype"]) == 0 &&
+                    msg["pres_rowid"]?.ToString() == browsing.Item && Number(msg["slide_rowid"]) != 0)
+                {
+                    var pos = Array.FindIndex(browsing.Slides, s => s.Id == msg["slide_rowid"]?.ToString());
+                    if (pos >= 0 && Number(msg["revision"]) == scheduleRows[long.Parse(browsing.Item)][pos].Revision)
+                    {
+                        var updated = browsing.Slides.ToArray();
+                        updated[pos] = new(updated[pos].Id, Content(msg["title"]), Content(msg["content"]), true);
+                        browsing = browsing with { Slides = updated };
+                    }
+                }
                 if (schedule != null && Number(msg["rectype"]) == 0 && Number(msg["slide_rowid"]) == 0)
                 {
                     var entry = Array.FindIndex(schedule, item => item.Id == Number(msg["pres_rowid"]));
@@ -161,6 +215,7 @@ public sealed class SlideFeed
     {
         Title = title, Section = section, Text = text, NextSection = nextSection, NextText = nextText,
         Slide = index < 0 ? null : index + 1, Total = rows.Length == 0 ? null : rows.Length,
-        Black = black, Clear = clear, Logo = logo, Schedule = schedule
+        Black = black, Clear = clear, Logo = logo, Schedule = schedule,
+        ScheduleRevision = scheduleRevision?.ToString(), Browsing = browsing
     };
 }
