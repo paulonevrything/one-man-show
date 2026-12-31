@@ -136,8 +136,9 @@ public class VmixAdapter(Endpoint ep) : TcpAdapter("vmix", Vmix, ep)
     }), ct);
 }
 
-public class EasyAdapter(Endpoint ep, string uid) : TcpAdapter("easy", Easy, ep)
+public class EasyAdapter(Endpoint ep, string uid) : TcpAdapter("easy", [.. Easy, "browseSlides", "takeSlide"], ep)
 {
+    SlideFeed slides = new();
     string revision = "0";
     long lastReply;
     protected override Task Hello(CancellationToken ct)
@@ -162,7 +163,7 @@ public class EasyAdapter(Endpoint ep, string uid) : TcpAdapter("easy", Easy, ep)
     protected override async Task Receive(NetworkStream input, CancellationToken ct)
     {
         using var reader = new BufferedStream(input, 16384);
-        var slides = new SlideFeed();
+        slides = new SlideFeed();
         while (true)
         {
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -175,8 +176,12 @@ public class EasyAdapter(Endpoint ep, string uid) : TcpAdapter("easy", Easy, ep)
             if (action == "notPaired") Change(s => s with { Status = "Pairing" });
             if (action == "paired") await Action("heartbeat", ct);
             if (State.Status != "Connected") continue;
-            var requests = slides.Update(obj, payload);
-            Change(slides.Apply);
+            List<JsonObject> requests;
+            lock (Gate)
+            {
+                requests = slides.Update(obj, payload);
+                Change(slides.Apply);
+            }
             foreach (var request in requests)
             {
                 request["requestrev"] = revision;
@@ -184,7 +189,30 @@ public class EasyAdapter(Endpoint ep, string uid) : TcpAdapter("easy", Easy, ep)
             }
         }
     }
-    protected override Task Send(Command c, CancellationToken ct) => Action(c.Action switch
+    protected override async Task Send(Command c, CancellationToken ct)
+    {
+        if (c.Action is "browseSlides" or "takeSlide")
+        {
+            // Leave the hub dispatch lock before publishing a new view.
+            await Task.Yield();
+            List<JsonObject> requests;
+            lock (Gate)
+            {
+                if (c.Action == "takeSlide") requests = [slides.Activate(c.Value)];
+                else
+                {
+                    requests = slides.Browse(c.Value);
+                    Change(slides.Apply);
+                }
+            }
+            foreach (var request in requests)
+            {
+                request["requestrev"] = revision;
+                await Write(request.ToJsonString(), ct);
+            }
+            return;
+        }
+        await Action(c.Action switch
     {
         "next" => "nextSlide",
         "previous" => "prevSlide",
@@ -192,7 +220,8 @@ public class EasyAdapter(Endpoint ep, string uid) : TcpAdapter("easy", Easy, ep)
         "previousItem" => "prevSchedule",
         "play" => "Play",
         _ => "Pause"
-    }, ct);
+        }, ct);
+    }
 }
 
 public class FreeAdapter(Endpoint ep) : Adapter("free", Free)

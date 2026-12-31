@@ -91,6 +91,38 @@ public class PreviewTests
     }
 
     [Fact]
+    public void ScheduleSlideRequiresMatchingItemRevisionAndLoadedContent()
+    {
+        var feed = new SlideFeed();
+        var status = Status(-10);
+        status["schedulerev"] = "42";
+        status["permissions"] = 1;
+        feed.Update(status, []);
+        var data = new byte[72];
+        data[0]=1; data[4]=42; data[12]=7; data[28]=2;
+        data[40]=10; data[48]=1; data[56]=11; data[64]=3;
+        feed.Update(new JsonObject { ["action"]="ScheduleData" }, data);
+        var requests = feed.Browse("7");
+        Assert.Equal(2, requests.Count);
+        Assert.All(requests, r => Assert.Equal("getSlideInfo", r["action"]!.ToString()));
+        Assert.Throws<ArgumentException>(() => feed.Activate("42:7:11"));
+        var reply = requests[1];
+        reply["action"]="slideInfo"; reply["content"]="Second";
+        feed.Update(reply, []);
+        var view = feed.Apply(new("easy","Connected",[])).Browsing!;
+        Assert.Equal("Second",view.Slides[1].Text);
+        var command = feed.Activate("42:7:11");
+        Assert.Equal("status",command["action"]!.ToString());
+        Assert.Equal("11",command["slide_rowid"]!.ToString());
+        Assert.Equal("7",command["pres_rowid"]!.ToString());
+        Assert.Equal("700000000000000001",command["liverev"]!.ToString());
+        Assert.Throws<ArgumentException>(() => feed.Activate("42:9:11"));
+        status["schedulerev"]="43";
+        feed.Update(status, []);
+        Assert.Throws<ArgumentException>(() => feed.Activate("42:7:11"));
+    }
+
+    [Fact]
     public async Task InvalidBinaryLengthRejectedBeforeAllocation()
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("{\"size\":999999999}\r\n"));
