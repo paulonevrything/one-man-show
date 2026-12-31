@@ -22,6 +22,7 @@ import {
   Check,
   Search,
   RefreshCw,
+  ListOrdered,
 } from "lucide-react";
 import {
   labels,
@@ -106,6 +107,7 @@ export function Card({
   const ok = d?.status === "Connected";
   const [filter, search] = useState("");
   const [config, configure] = useState(false);
+  const [scheduleOpen, showSchedule] = useState(false);
   const [ref, reference] = useState("");
   const btn = (a: string) => {
     const on =
@@ -231,6 +233,18 @@ export function Card({
           </>
         ) : (
           <>
+            {!demo && p.id === "easy" && (
+              <button
+                className="mode scheduleToggle"
+                aria-label="EasyWorship schedule"
+                aria-pressed={scheduleOpen}
+                onClick={() => showSchedule(!scheduleOpen)}
+              >
+                <ListOrdered />
+                <span>Schedule</span>
+                {d?.schedule?.length ?? ""}
+              </button>
+            )}
             {switcher && (
               <button
                 className="mode"
@@ -353,7 +367,14 @@ export function Card({
           {switcher ? (
             p.controls.includes("inputs") && <Inputs p={p} d={d} demo={demo} />
           ) : !demo && (p.id === "easy" || p.id === "free") && ok && d ? (
-            <SlidePreview d={d} />
+            p.id === "easy" && scheduleOpen ? (
+              <div className="scheduleView">
+                <SlidePreview d={d} />
+                <Schedule d={d} />
+              </div>
+            ) : (
+              <SlidePreview d={d} />
+            )
           ) : (
             <div
               className="slide"
@@ -393,6 +414,43 @@ export function Card({
             {controls.filter((a) => a !== "inputs").map(btn)}
           </div>
         </fieldset>
+      )}
+    </section>
+  );
+}
+function Schedule({ d }: { d: Device }) {
+  const items = d.schedule;
+  const match =
+    d.title && items?.filter((item) => item.title === d.title).length === 1
+      ? d.title
+      : null;
+  return (
+    <section className="scheduleList" aria-label="Schedule">
+      <strong>Schedule</strong>
+      {!items ? (
+        <small>Waiting for EasyWorship’s schedule…</small>
+      ) : !items.length ? (
+        <small>No scheduled items</small>
+      ) : (
+        <ol>
+          {items.map((item, index) => (
+            <li
+              key={item.id}
+              className={match && item.title === match ? "matchingTitle" : ""}
+            >
+              <small>{index + 1}</small>
+              <div>
+                {item.title || "Item " + (index + 1)}
+                {match && item.title === match && (
+                  <small>Matches live title</small>
+                )}
+              </div>
+              <small>
+                {item.slides} {item.slides === 1 ? "slide" : "slides"}
+              </small>
+            </li>
+          ))}
+        </ol>
       )}
     </section>
   );
