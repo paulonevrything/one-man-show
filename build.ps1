@@ -27,6 +27,8 @@ dotnet publish Bridge -r win-x64 --self-contained true -c Release -o $target @pr
 Check-Exit
 dotnet publish Tray -r win-x64 --self-contained true -c Release -o $target
 Check-Exit
+dotnet publish Capture -r win-x64 --self-contained true -c Release -o (Join-Path $target "Capture")
+Check-Exit
 Copy-Item README.md,LICENSE,PHOTOS.md,NOTICES.md -Destination $target
 Compress-Archive -Path "$target/*" -DestinationPath out/OneManShow-win-x64.zip -Force
 node website/build.mjs
