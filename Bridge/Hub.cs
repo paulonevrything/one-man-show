@@ -3,14 +3,22 @@ using System.Threading.Channels;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-public class Hub(Dictionary<string, IMediaAdapter> devices, bool demo, Store store)
+public class Hub(Dictionary<string, IMediaAdapter> devices, bool demo, Store store,
+    IReadOnlyDictionary<string, Endpoint>? endpoints = null)
 {
+    object Destination(string id)
+    {
+        var ep = endpoints?.GetValueOrDefault(id) ?? new Endpoint();
+        if (devices[id] is AtemMiniAdapter mini) ep = ep with { Host = mini.Host };
+        return new { ep.Host, port = ep.Port == 0 ? Endpoint.DefaultPort(id) : ep.Port, local = ep.IsLocal() };
+    }
     readonly Dictionary<string, bool> startup = devices
         .Where(kv => !demo && kv.Value is not (Unconfigured or AtemMiniAdapter { Host: "" }))
         .ToDictionary(kv => kv.Key, kv => store.Get("startup:" + kv.Key) != "off");
     readonly Dictionary<string, DeviceSession> sessions = [];
     void Connections(Peer peer) => peer.Push(new {
         type = "connections", startup,
+        destinations = startup.Keys.ToDictionary(id => id, Destination),
         atemHost = (devices.GetValueOrDefault("atem") as AtemMiniAdapter)?.Host,
         loaded = sessions.Where(kv => kv.Value.Loaded && startup.ContainsKey(kv.Key)).Select(kv => kv.Key).ToArray()
     });

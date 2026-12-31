@@ -33,10 +33,63 @@ class Tray : Application
         if (bridge is { HasExited: false }) { bridge.Kill(true); bridge.WaitForExit(); }
         if (video is { HasExited: false }) video.Kill(true);
     }
+    void EditAddresses()
+    {
+        var entries = Endpoint.Parse(config.Text);
+        var panel = new StackPanel { Margin = new Thickness(20) };
+        var dialog = new Window { Owner = window, Title = "App connections", Width = 520,
+            SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Content = panel, ResizeMode = ResizeMode.NoResize };
+        panel.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap,
+            Text = "Check the apps to connect. Enter each computer’s name or IP address. Use localhost for apps on this PC. Leave ports blank for defaults." });
+        var rows = new System.Collections.Generic.Dictionary<string, (CheckBox enabled, TextBox host, TextBox port)>();
+        foreach (var (id, name) in new[] { ("vmix","vMix"), ("easy","EasyWorship"), ("free","FreeShow"), ("atem","ATEM Mini") })
+        {
+            var enabled = new CheckBox { Content = name, Width = 118, IsChecked = entries.TryGetValue(id, out var ep),
+                VerticalAlignment = VerticalAlignment.Center };
+            var host = new TextBox { Text = ep?.Host ?? "", Width = 194, Padding = new Thickness(4), ToolTip = name + " host" };
+            var port = new TextBox { Text = ep is { Port: > 0 } ? ep.Port.ToString() : "", Width = 62,
+                Padding = new Thickness(4), Margin = new Thickness(8,0,0,0), ToolTip = name + " port" };
+            void Toggle() => host.IsEnabled = port.IsEnabled = enabled.IsChecked == true;
+            enabled.Click += (_,_) => Toggle();
+            Toggle();
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0,12,0,0) };
+            row.Children.Add(enabled); row.Children.Add(host); row.Children.Add(port);
+            row.Children.Add(new TextBlock { Text = id == "easy" ? "Auto" : Endpoint.DefaultPort(id).ToString(),
+                Margin = new Thickness(8,0,0,0), VerticalAlignment = VerticalAlignment.Center });
+            panel.Children.Add(row);
+            rows[id] = (enabled, host, port);
+        }
+        panel.Children.Add(new TextBlock { Margin = new Thickness(0,12,0,12), TextWrapping = TextWrapping.Wrap,
+            Text = "Use the switcher’s IPv4 address for ATEM. For EasyWorship, specify the computer to avoid selecting another Remote server. Uncheck all apps for the simulator." });
+        var save = new Button { Content = "Use these addresses", Height = 32, IsDefault = true };
+        save.Click += (_,_) =>
+        {
+            try
+            {
+                entries.Clear();
+                foreach (var (id, row) in rows)
+                {
+                    if (row.enabled.IsChecked != true) continue;
+                    var port = 0;
+                    if (row.port.Text.Trim() != "" && (!int.TryParse(row.port.Text, out port) || port is < 1 or > 65535))
+                        throw new FormatException($"Enter a port between 1 and 65535 for {id}.");
+                    entries[id] = new Endpoint(row.host.Text.Trim(), port);
+                }
+                var json = JsonSerializer.Serialize(entries, new JsonSerializerOptions(JsonSerializerDefaults.Web)
+                    { WriteIndented = true, DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault });
+                Endpoint.Parse(json);
+                config.Text = json;
+                dialog.DialogResult = true;
+            }
+            catch (Exception ex) { MessageBox.Show(dialog, ex.Message); }
+        };
+        panel.Children.Add(save);
+        dialog.ShowDialog();
+    }
     void Start()
     {
-        using var json = JsonDocument.Parse(config.Text);
-        if (json.RootElement.ValueKind != JsonValueKind.Object) throw new Exception("Enter a JSON object.");
+        Endpoint.Parse(config.Text);
         File.WriteAllText(FileAt("devices.json"), config.Text);
         Stop();
         qr.Source = null;
@@ -92,7 +145,9 @@ class Tray : Application
         foreach (var ip in Dns.GetHostAddresses(Dns.GetHostName()).Where(a => a.AddressFamily == AddressFamily.InterNetwork))
             if (ip.GetAddressBytes() is [10, _, _, _] or [192, 168, _, _] or [172, >= 16 and <= 31, _, _]) addresses.Items.Add(ip.ToString());
         addresses.SelectedIndex = 0;
-        stack.Children.Add(new TextBlock { Text = "Device configuration · {} for simulator", Margin = new Thickness(0, 10, 0, 4) });
+        stack.Children.Add(new TextBlock { Text = "Apps can run on different computers, even in PC-only dashboard mode.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 4) });
+        Button("Edit app addresses and ports", EditAddresses);
+        stack.Children.Add(new TextBlock { Text = "Device configuration · {} for simulator" });
         config.Text = File.Exists(FileAt("devices.json")) ? File.ReadAllText(FileAt("devices.json")) : "{}"; stack.Children.Add(config);
         Button("Apply and restart bridge", Start);
         stack.Children.Add(info); stack.Children.Add(qr);

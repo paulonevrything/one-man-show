@@ -1,10 +1,21 @@
 name: StageBraid
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      sign_installer:
+        description: Request SignPath approval for the Windows installer (main only)
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   windows:
     runs-on: windows-latest
+    outputs:
+      installer_id: ${{ steps.unsigned.outputs.artifact-id }}
+      installer_version: ${{ steps.metadata.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -43,4 +54,53 @@ jobs:
         with:
           name: StageBraid-Website
           path: out/site/
+          if-no-files-found: error
+      - id: metadata
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.sign_installer
+        shell: pwsh
+        run: |
+          $version = (Get-Item out/StageBraid-Setup.exe).VersionInfo.ProductVersion.Trim()
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Unexpected installer version' }
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - id: unsigned
+        if: steps.metadata.outputs.version != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: StageBraid-Signing-Input
+          path: out/StageBraid-Setup.exe
+          if-no-files-found: error
+  sign:
+    needs: windows
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.sign_installer
+    runs-on: windows-latest
+    environment: windows-signing
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Submit the tested installer for approval
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ needs.windows.outputs.installer_id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed
+      - name: Verify Windows trust, timestamp, publisher and version
+        shell: pwsh
+        env:
+          PUBLISHER: ${{ vars.SIGNPATH_PUBLISHER_SUBJECT }}
+          VERSION: ${{ needs.windows.outputs.installer_version }}
+        run: ./tests/Verify-Installer.ps1 -Path signed/StageBraid-Setup.exe -Publisher $env:PUBLISHER -Version $env:VERSION
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StageBraid-Signed-Installer
+          path: signed/StageBraid-Setup.exe
           if-no-files-found: error

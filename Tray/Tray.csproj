@@ -9,6 +9,7 @@
     <ApplicationIcon>StageBraid.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Bridge/AppAddresses.cs" Link="AppAddresses.cs" />
     <Resource Include="StageBraid.ico" />
   </ItemGroup>
 </Project>

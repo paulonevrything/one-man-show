@@ -41,15 +41,21 @@ public abstract class TcpAdapter(string id, string[] actions, Endpoint endpoint)
     protected override async Task Connect(CancellationToken token)
     {
         var (host, port) = endpoint;
-        var localEasy = DeviceId == "easy" && (host == "127.0.0.1" ||
-            host.Equals("localhost", StringComparison.OrdinalIgnoreCase) ||
-            host.Equals(Environment.MachineName, StringComparison.OrdinalIgnoreCase));
+        var localEasy = DeviceId == "easy" && endpoint.IsLocal();
         if (localEasy && port == 0 && LocalEasyWorship.Port() is int discovered)
             (host, port) = ("127.0.0.1", discovered);
         if (DeviceId == "easy" && port == 0)
         {
             var hosts = await ZeroconfResolver.ResolveAsync("_ezwremote._tcp.local.", cancellationToken: token);
-            var h = hosts.SingleOrDefault(h => host == "" || h.IPAddress == host || h.DisplayName == host)
+            string[] addresses = [];
+            if (host != "" && !System.Net.IPAddress.TryParse(host, out _))
+            {
+                try { addresses = (await System.Net.Dns.GetHostAddressesAsync(host, token)).Select(ip => ip.ToString()).ToArray(); }
+                catch (SocketException) { /* An mDNS service name may not be a DNS hostname. */ }
+            }
+            var h = hosts.SingleOrDefault(h => host == "" || h.IPAddress == host || addresses.Contains(h.IPAddress) ||
+                addresses.Length == 0 && !System.Net.IPAddress.TryParse(host, out _) &&
+                string.Equals(h.DisplayName, host, StringComparison.OrdinalIgnoreCase))
                 ?? throw new IOException("EasyWorship Remote not discovered. Check Remote and the configured host.");
             host = h.IPAddress; port = h.Services.First().Value.Port;
         }
