@@ -666,6 +666,75 @@ fieldset {
 .mixerGrid[data-count="1"] {
   grid-template-columns: 1fr;
 }
+.overlayRack {
+  flex: none;
+  max-height: 45%;
+  overflow: auto;
+  font-size: 13px;
+  border-top: 1px solid var(--edge);
+}
+.overlayRack summary {
+  cursor: pointer;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+  padding: 9px 0;
+  color: var(--color);
+  font-weight: 650;
+}
+.overlayRows {
+  display: grid;
+  gap: 5px;
+}
+.overlayRow {
+  display: grid;
+  grid-template-columns: 26px minmax(85px, 1fr) 69px 68px 40px 44px;
+  align-items: center;
+  gap: 5px;
+}
+.overlayRow strong {
+  color: var(--muted);
+}
+.overlayRow select,
+.overlayRow button {
+  min-height: 34px;
+  padding: 4px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+.overlayRow button {
+  background: #2c3546;
+}
+.overlayRow button.overlayIn {
+  background: #73283b;
+  color: #ffedf2;
+}
+.overlayRow button.previewActive {
+  background: #145943;
+  color: #acffda;
+}
+.overlayRow small {
+  grid-column: 2/-1;
+  color: var(--muted);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.overlayRow small.on {
+  color: #ff8394;
+}
+.overlayRow small.queued {
+  color: #51dcaa;
+}
+@container (max-width: 410px) {
+  .overlayRow {
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+  }
+  .overlayRow select {
+    grid-column: 2/-1;
+  }
+}
 .inputPicker {
   padding-bottom: 10px;
   margin-bottom: 10px;
