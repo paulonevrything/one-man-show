@@ -55,6 +55,42 @@ public class PreviewTests
     }
 
     [Fact]
+    public void ScheduleTracksRevisionsAndKeepsLiveTitleSeparate()
+    {
+        var feed = new SlideFeed();
+        var state = new DeviceState("easy","Connected",[]);
+        var status = Status(-10);
+        status["schedulerev"] = "42";
+        Assert.Contains(feed.Update(status, []), r => r["action"]?.ToString() == "GetScheduleData");
+        Assert.Empty(feed.Update(status, []));
+        var header = new JsonObject { ["action"] = "ScheduleData" };
+        byte[] list = new byte[12 + 28 + 32 + 28];
+        list[0] = 2; list[4] = 42; list[12] = 7; list[28] = 2; list[72] = 9;
+        Assert.Empty(feed.Update(header, list[..^1]));
+        Assert.Null(feed.Apply(state).Schedule);
+        var requests = feed.Update(header, list);
+        Assert.Equal(2, requests.Count);
+        Assert.Equal("9", requests[1]["pres_rowid"]!.ToString());
+        feed.Update(Info(0, ""), []);
+        var before = feed.Apply(state);
+        var reply = new JsonObject { ["action"]="slideInfo", ["rectype"]=0,
+            ["pres_rowid"]="9", ["slide_rowid"]="0", ["title"]="Welcome" };
+        feed.Update(reply, []);
+        var after = feed.Apply(state);
+        Assert.Null(before.Schedule![1].Title);
+        Assert.Equal("Section", after.Title);
+        Assert.Equal(2, after.Schedule![0].Slides);
+        Assert.Equal("Welcome", after.Schedule[1].Title);
+        status["schedulerev"] = "43";
+        feed.Update(status, []);
+        Assert.Empty(feed.Update(header, list));
+        Assert.Null(feed.Apply(state).Schedule);
+        list[0] = 0; list[4] = 43;
+        feed.Update(header, list[..12]);
+        Assert.Empty(feed.Apply(state).Schedule!);
+    }
+
+    [Fact]
     public async Task InvalidBinaryLengthRejectedBeforeAllocation()
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("{\"size\":999999999}\r\n"));
