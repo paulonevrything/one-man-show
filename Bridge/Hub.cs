@@ -3,8 +3,13 @@ using System.Threading.Channels;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-public class Hub(Dictionary<string, IMediaAdapter> devices, bool demo)
+public class Hub(Dictionary<string, IMediaAdapter> devices, bool demo, Store store)
 {
+    readonly Dictionary<string, bool> startup = devices
+        .Where(kv => !demo && kv.Value is not Unconfigured)
+        .ToDictionary(kv => kv.Key, kv => store.Get("startup:" + kv.Key) != "off");
+    readonly Dictionary<string, DeviceSession> sessions = [];
+    void Connections(Peer peer) => peer.Push(new { type = "connections", startup, loaded = sessions.Where(kv => kv.Value.Loaded).Select(kv => kv.Key).ToArray() });
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     class Peer(WebSocket socket, string key)
     {
@@ -53,7 +58,14 @@ public class Hub(Dictionary<string, IMediaAdapter> devices, bool demo)
                     foreach (var p in peers) p.Push(new { type = "delta", revision, device = s });
                 }
             };
-            _ = Task.Run(() => d.Run(token), token);
+            var id = d.State.Id;
+            if (demo) _ = Task.Run(() => d.Run(token), token);
+            else if (startup.TryGetValue(id, out var enabled))
+            {
+                var session = sessions[id] = new DeviceSession(d);
+                if (enabled) session.Reconnect();
+                _ = Task.Run(() => session.Run(token), token);
+            }
         }
         while (!token.IsCancellationRequested)
         {
@@ -68,6 +80,7 @@ public class Hub(Dictionary<string, IMediaAdapter> devices, bool demo)
         {
             peers.Add(p);
             p.Push(new { type = "snapshot", demo, revision, devices = devices.Values.Select(d => d.State).ToArray() });
+            if (!demo) Connections(p);
             if (!initialized || owner == null && peers.Count == 1) { initialized = true; Assign(p); }
             else p.Push(new { type = "role", active = false, available = owner == null });
         }
@@ -95,6 +108,29 @@ public class Hub(Dictionary<string, IMediaAdapter> devices, bool demo)
                         p.Push(new { type = "error", id = c.Id, error = "Duplicate or invalid command" }); continue;
                     }
                     recent.Enqueue(c.Id); if (recent.Count > 2048) seen.Remove(recent.Dequeue());
+                    if (c.Action is "reconnect" or "startup")
+                    {
+                        if (!sessions.TryGetValue(c.Device, out var session) ||
+                            (c.Action == "startup" && c.Value is not ("on" or "off")))
+                        {
+                            p.Push(new { type = "error", id = c.Id, error = "Connection unavailable" });
+                            continue;
+                        }
+                        if (c.Action == "reconnect") session.Reconnect();
+                        else
+                        {
+                            try { store.Put("startup:" + c.Device, c.Value!); }
+                            catch (Microsoft.Data.Sqlite.SqliteException)
+                            {
+                                p.Push(new { type = "error", id = c.Id, error = "Could not save startup choice" });
+                                continue;
+                            }
+                            startup[c.Device] = c.Value == "on";
+                        }
+                        foreach (var peer in peers) Connections(peer);
+                        p.Push(new { type = "sent", id = c.Id });
+                        continue;
+                    }
                     _ = Dispatch(p, adapter, c, lease.Token);
                 }
             }

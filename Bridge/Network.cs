@@ -41,10 +41,16 @@ public abstract class TcpAdapter(string id, string[] actions, Endpoint endpoint)
     protected override async Task Connect(CancellationToken token)
     {
         var (host, port) = endpoint;
+        var localEasy = DeviceId == "easy" && (host == "127.0.0.1" ||
+            host.Equals("localhost", StringComparison.OrdinalIgnoreCase) ||
+            host.Equals(Environment.MachineName, StringComparison.OrdinalIgnoreCase));
+        if (localEasy && port == 0 && LocalEasyWorship.Port() is int discovered)
+            (host, port) = ("127.0.0.1", discovered);
         if (DeviceId == "easy" && port == 0)
         {
-            var hosts = await ZeroconfResolver.ResolveAsync("_ezwremote._tcp.local.");
-            var h = hosts.Single(h => host == "" || h.IPAddress == host || h.DisplayName == host);
+            var hosts = await ZeroconfResolver.ResolveAsync("_ezwremote._tcp.local.", cancellationToken: token);
+            var h = hosts.SingleOrDefault(h => host == "" || h.IPAddress == host || h.DisplayName == host)
+                ?? throw new IOException("EasyWorship Remote not discovered. Check Remote and the configured host.");
             host = h.IPAddress; port = h.Services.First().Value.Port;
         }
         using var tcp = new TcpClient { NoDelay = true };
@@ -103,7 +109,7 @@ public class VmixAdapter(Endpoint ep) : TcpAdapter("vmix", Vmix, ep)
     {
         var root = XElement.Parse(xml);
         var nodes = root.Element("inputs")!.Elements("input").ToArray();
-        var inputs = nodes.Select(i => new Source((string)i.Attribute("key")!, (string?)i.Attribute("title") ?? i.Value)).ToArray();
+        var inputs = nodes.Select(i => new Source((string)i.Attribute("key")!, (string?)i.Attribute("title") ?? i.Value, (string?)i.Attribute("type"))).ToArray();
         string? Key(string name) => nodes.FirstOrDefault(i => (string?)i.Attribute("number") == root.Element(name)?.Value)?.Attribute("key")?.Value;
         bool? Flag(string name) => bool.TryParse(root.Element(name)?.Value, out var b) ? b : null;
         return s with
@@ -117,6 +123,8 @@ public class VmixAdapter(Endpoint ep) : TcpAdapter("vmix", Vmix, ep)
             Black = Flag("fadeToBlack")
         };
     }
+    internal Task Snapshot(Guid key, string path, CancellationToken ct) =>
+        Write($"FUNCTION SnapshotInput Input={key:D}&Value={Uri.EscapeDataString(path)}", ct);
     protected override Task Send(Command c, CancellationToken ct) => Write("FUNCTION " + (c.Action switch
     {
         "inputs" => (c.Bus == "preview" ? "PreviewInput" : "Cut") + " Input=" + Uri.EscapeDataString(c.Value!),
@@ -131,28 +139,49 @@ public class VmixAdapter(Endpoint ep) : TcpAdapter("vmix", Vmix, ep)
 public class EasyAdapter(Endpoint ep, string uid) : TcpAdapter("easy", Easy, ep)
 {
     string revision = "0";
+    long lastReply;
     protected override Task Hello(CancellationToken ct)
     {
+        revision = "0";
+        Interlocked.Exchange(ref lastReply, Environment.TickCount64);
         Change(s => s with { Status = "Pairing" });
         return Write(JsonSerializer.Serialize(new { action = "connect", uid, device_name = "One Man Show", device_type = 8, requestrev = "0" }), ct);
     }
     Task Action(string action, CancellationToken ct) => Write(JsonSerializer.Serialize(new { action, requestrev = revision }), ct);
     protected override async Task Poll(CancellationToken ct)
     {
-        while (true) { await Task.Delay(5000, ct); await Action("heartbeat", ct); }
+        while (true)
+        {
+            await Task.Delay(2500, ct);
+            await Action("heartbeat", ct);
+            // EasyWorship can stay silent during an unchanged presentation.
+            if (State.Status == "Connected" && Environment.TickCount64 - Interlocked.Read(ref lastReply) > 15000)
+                await Action("GetLiveData", ct);
+        }
     }
     protected override async Task Receive(NetworkStream input, CancellationToken ct)
     {
-        using var reader = new StreamReader(input);
-        while (await reader.ReadLineAsync(ct).AsTask().WaitAsync(TimeSpan.FromSeconds(35), ct) is { } line)
+        using var reader = new BufferedStream(input, 16384);
+        var slides = new SlideFeed();
+        while (true)
         {
-            if (line.Length == 0) continue;
-            var obj = JsonNode.Parse(line)!;
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            limit.CancelAfter(TimeSpan.FromSeconds(35));
+            var (obj, payload) = await SlideFeed.Read(reader, limit.Token);
+            Interlocked.Exchange(ref lastReply, Environment.TickCount64);
             revision = obj["requestrev"]?.ToString() ?? revision;
             var action = obj["action"]?.ToString();
             if (action == "paired") Change(s => s with { Status = "Connected" });
             if (action == "notPaired") Change(s => s with { Status = "Pairing" });
-            if (action != "heartbeat") await Action("heartbeat", ct);
+            if (action == "paired") await Action("heartbeat", ct);
+            if (State.Status != "Connected") continue;
+            var requests = slides.Update(obj, payload);
+            Change(slides.Apply);
+            foreach (var request in requests)
+            {
+                request["requestrev"] = revision;
+                await Write(request.ToJsonString(), ct);
+            }
         }
     }
     protected override Task Send(Command c, CancellationToken ct) => Action(c.Action switch

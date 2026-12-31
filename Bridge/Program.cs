@@ -34,7 +34,7 @@ IMediaAdapter Make(string id)
     };
 }
 var devices = ids.ToDictionary(id => id, Make);
-var hub = new Hub(devices, demo);
+var hub = new Hub(devices, demo, store);
 var lan = cfg["lan"] != null || cfg.GetValue("tls", false);
 var ip = IPAddress.Parse(cfg["lan"] ?? "127.0.0.1");
 if (cfg["lan"] != null && !Private(ip)) throw new Exception("Use a private IPv4 interface");
@@ -98,6 +98,24 @@ app.MapPost("/api/v1/pair", (HttpContext ctx, JsonObject body) =>
     }
 });
 app.MapGet("/api/v1/health", () => new { demo });
+if (!demo && OperatingSystem.IsWindows())
+{
+    var motion = new MotionPreviews(devices, real, store, app.Lifetime.ApplicationStopping);
+    app.MapGet("/api/v1/video", motion.Settings);
+    app.MapGet("/api/v1/mini", (Func<HttpContext,Task<object>>)(ctx => motion.Mini(!lan || Desktop(ctx))));
+    app.MapPut("/api/v1/video/{appId}/{id}", async (HttpContext ctx, string appId, string id, JsonObject body) =>
+        hub.CanEdit(Session(ctx)) ? await motion.Save(appId, id, body, !lan || Desktop(ctx)) : Results.StatusCode(403));
+    app.MapGet("/ws/video/{appId}/{id}", (HttpContext ctx, string appId, string id) =>
+        motion.Watch(ctx, appId, id, () => !lan || Desktop(ctx) || store.Get("tablet:" + Session(ctx)) != null));
+}
+if (OperatingSystem.IsWindows() && devices["vmix"] is VmixAdapter mixer &&
+    (real["vmix"].Host is "127.0.0.1" or "::1" ||
+     string.Equals(real["vmix"].Host, "localhost", StringComparison.OrdinalIgnoreCase) ||
+     string.Equals(real["vmix"].Host, Environment.MachineName, StringComparison.OrdinalIgnoreCase)))
+{
+    var previews = new InputPreviews(mixer, dir);
+    app.MapGet("/api/v1/vmix/preview/{key:guid}", (Guid key, HttpContext ctx) => previews.Get(key, ctx));
+}
 app.MapGet("/api/v1/devices", () => devices.Values.Select(d => d.State));
 app.MapGet("/api/v1/controls", () => devices.ToDictionary(k => k.Key, k => k.Value.State.Controls));
 app.MapGet("/api/v1/profiles", () => store.List("profile:"));

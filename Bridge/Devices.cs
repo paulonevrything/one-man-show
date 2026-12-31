@@ -2,12 +2,13 @@ using System.Text.Json;
 using System.Threading.Channels;
 
 public record Command(string Id, string Device, string Action, string? Value = null, string Bus = "program");
-public record Source(string Id, string Name);
+public record Source(string Id, string Name, string? Kind = null);
 public record DeviceState(string Id, string Status, string[] Controls,
     Source[]? Inputs = null, string? Program = null, string? Preview = null,
     bool? Recording = null, bool? Streaming = null, bool? Listening = null,
     string? Title = null, int? Slide = null, int? Total = null, string? Text = null, int Item = 0,
-    bool? Black = null, bool? Clear = null);
+    bool? Black = null, bool? Clear = null, string? Section = null,
+    string? NextSection = null, string? NextText = null, bool Logo = false);
 public record Endpoint(string Host = "", int Port = 0);
 public interface IMediaAdapter
 {
@@ -42,7 +43,8 @@ public abstract class Adapter(string id, string[] controls) : IMediaAdapter
         while (!token.IsCancellationRequested)
         {
             try { await Connect(token); }
-            catch (Exception e) when (!token.IsCancellationRequested) { Console.WriteLine($"{id}: {e.Message}"); }
+            catch (Exception) when (token.IsCancellationRequested) { break; }
+            catch (Exception e) { Console.WriteLine($"{id}: {e.Message}"); }
             finally { Interlocked.Increment(ref generation); Set(new(id, "Offline", controls)); }
             await Task.Delay(2000, token);
         }
