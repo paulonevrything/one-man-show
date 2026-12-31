@@ -55,8 +55,18 @@ The tray writes `devices.json` under the current user's LocalApplicationData/One
 | vMix | Enable TCP API. Persistent connection, tally subscription, XML refresh every 650 ms. Uses input keys, explicit recording and streaming commands, Cut, Fade and fade to black. No HTTP fallback yet. |
 | EasyWorship | Target 7.3+ with remote enabled. Resolve the named host by Bonjour/mDNS or specify both address and remote TCP port to bypass discovery. Approve the remote in EasyWorship. The Windows helper displays the actual main output from EasyWorship 8. The Remote connection provides current and next slide text and position when available. |
 | FreeShow | Enable API, usually port 5505. Socket.IO over WebSocket. Configure Smart speech recognition, microphone, Bible and automatic scripture detection on the PC. The listener control uses smart_toggle_stt if advertised. This affects listening for Smart features and cannot independently enable Bible detection. Without state feedback use explicit Listen / Stop mic. Scripture sends a reference live. |
-| Blackmagic ATEM | The ATEM Mini video monitor works independently of switcher control. Tally, program and preview switching, Cut and Auto require the optional SDK build and a configured switcher. |
+| Blackmagic ATEM | The standard bridge supports four-input ATEM Mini switching and live and preview tally over Ethernet. USB video works independently. |
 | NDI | Video sources can use advertised NDI feeds through the local Windows runtime. The separate WebRTC monitor requires the optional C++ worker. |
+
+### ATEM Mini controls
+
+Connect the Mini to the same local network as the bridge PC over Ethernet (UDP 9910). Find the switcher's IPv4 address in ATEM Setup. In live mode open **ATEM Mini**, enter the private IPv4 address and choose **Connect**. If the Mini is your only device, first configure the `atem` entry shown above to leave simulator mode.
+
+The saved address overrides the standard build's JSON address. **Forget IP** disconnects and clears the saved destination, including on restart. Enter the address again to reconnect. Use **Connections** to choose whether to load the switcher on startup.
+
+- **Live** selects HDMI 1–4 directly on program. It changes the output immediately.
+- **Preview** cues a source. **Cut** takes it live immediately and **Auto** uses the switcher's current transition.
+- Red and green selections follow switcher feedback, including physical button changes. The controls work without video capture. Check both buses and transitions off air before your first production. The Ethernet adapter has been tested with a simulated switcher only.
 
 ### ATEM Mini video
 
@@ -95,7 +105,7 @@ dotnet run --project Bridge
 
 Open http://127.0.0.1:5080. Run the published executable from its own directory. The Windows tray is optional. The source is MIT licensed except third-party code, runtime components, sample photography and vendor dependencies. See NOTICES.md and PHOTOS.md.
 
-### Optional ATEM integration
+### Optional ATEM SDK build
 
 Install the Blackmagic ATEM software and Windows Switchers SDK with its COM type library registered. Generate or supply the SDK's BMDSwitcherAPI interop assembly and run `./build.ps1 -AtemInterop C:\SDK\BMDSwitcherAPI.dll`. The adapter implements SDK callbacks on a dedicated MTA thread and periodically reconciles bus state. Verify the generated interop signatures and firmware with your particular SDK before relying on it. This conditional build has not been compiled against Blackmagic binaries here.
 
