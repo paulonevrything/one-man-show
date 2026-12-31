@@ -12,6 +12,7 @@ export type Device = {
   status: string;
   controls: string[];
   inputs?: { id: string; name: string; kind?: string }[];
+  schedule?: { id: number; slides: number; title?: string }[] | null;
   program?: string;
   preview?: string;
   recording?: boolean;
