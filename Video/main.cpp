@@ -140,7 +140,7 @@ int main(){
     if(!finder)return 2;
     std::unique_ptr<Session> session;
     while(true){
-        HANDLE h=CreateNamedPipeW(LR"(\\.\pipe\OneManShow.Video)",PIPE_ACCESS_DUPLEX|FILE_FLAG_FIRST_PIPE_INSTANCE,
+        HANDLE h=CreateNamedPipeW(LR"(\\.\pipe\StageBraid.Video)",PIPE_ACCESS_DUPLEX|FILE_FLAG_FIRST_PIPE_INSTANCE,
             PIPE_TYPE_BYTE|PIPE_WAIT|PIPE_REJECT_REMOTE_CLIENTS,1,65536,65536,1000,nullptr);
         if(h==INVALID_HANDLE_VALUE)return 3;
         if(ConnectNamedPipe(h,nullptr)||GetLastError()==ERROR_PIPE_CONNECTED){

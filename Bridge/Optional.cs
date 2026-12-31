@@ -20,7 +20,7 @@ public class VideoProxy
         try
         {
             using var timeout = new CancellationTokenSource(6500);
-            using var pipe = new NamedPipeClientStream(".", "OneManShow.Video", PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            using var pipe = new NamedPipeClientStream(".", "StageBraid.Video", PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
             await pipe.ConnectAsync(350, timeout.Token);
             using var reader = new StreamReader(pipe);
             using var writer = new StreamWriter(pipe) { AutoFlush = true };

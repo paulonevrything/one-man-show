@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
-const dir = await mkdtemp(join(tmpdir(), "oms-connections-"));
+const dir = await mkdtemp(join(tmpdir(), "stagebraid-connections-"));
 const host = "127.0.0.1";
 const counts = { easy: 0, vmix: 0 };
 const servers = [];
@@ -75,7 +75,7 @@ async function start() {
   base = `http://${host}:${port}`;
   probe.close();
   await once(probe, "close");
-  bridge = spawn("dotnet", ["Bridge/bin/Debug/net10.0/OneManShow.Bridge.dll",
+  bridge = spawn("dotnet", ["Bridge/bin/Debug/net10.0/StageBraid.Bridge.dll",
     "--data", dir, "--port", String(port)], { stdio: ["ignore", "pipe", "inherit"] });
   bridge.stdout.resume();
   for (let i = 0; i < 150; i++) {

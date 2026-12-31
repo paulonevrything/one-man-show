@@ -66,4 +66,4 @@ const html = fs
 const pictures=${JSON.stringify(images)};
 ${js.replaceAll("</script", "<\\/script")}</script>`,
   );
-fs.writeFileSync("../docs/OneManShow.html", html);
+fs.writeFileSync("../docs/StageBraid.html", html);

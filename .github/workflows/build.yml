@@ -27,20 +27,20 @@ jobs:
       - working-directory: Web
         run: |
           npx playwright install chromium
-          $bridge = Start-Process -FilePath "../out/win-x64/OneManShow.Bridge.exe" -WorkingDirectory "../out/win-x64" -PassThru
+          $bridge = Start-Process -FilePath "../out/win-x64/StageBraid.Bridge.exe" -WorkingDirectory "../out/win-x64" -PassThru
           try {
             Start-Sleep -Seconds 3
             npx playwright test
           } finally { Stop-Process -Id $bridge.Id }
       - uses: actions/upload-artifact@v4
         with:
-          name: OneManShow-Windows
+          name: StageBraid-Windows
           path: |
-            docs/OneManShow.html
-            out/*.zip
-            out/*.exe
+            docs/StageBraid.html
+            out/StageBraid-win-x64.zip
+            out/StageBraid-Setup.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: OneManShow-Website
+          name: StageBraid-Website
           path: out/site/
           if-no-files-found: error

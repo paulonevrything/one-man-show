@@ -12,7 +12,7 @@ using Forms = System.Windows.Forms;
 
 class Tray : Application
 {
-    readonly string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OneManShow");
+    readonly string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "StageBraid");
     readonly Window window = new() { Title = "StageBraid · Bridge", Width = 540, Height = 780 };
     readonly StackPanel stack = new() { Margin = new Thickness(20) };
     readonly ComboBox addresses = new();
@@ -43,13 +43,13 @@ class Tray : Application
         var ip = addresses.Text;
         var lan = addresses.SelectedIndex > 0;
         File.Delete(FileAt("pair.txt"));
-        bridge = Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "OneManShow.Bridge.exe"), lan ? "--lan " + ip : "")
+        bridge = Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "StageBraid.Bridge.exe"), lan ? "--lan " + ip : "")
         {
             UseShellExecute = false,
             CreateNoWindow = true,
             WorkingDirectory = AppContext.BaseDirectory
         });
-        var worker = Path.Combine(AppContext.BaseDirectory, "OneManShow.Video.exe");
+        var worker = Path.Combine(AppContext.BaseDirectory, "StageBraid.Video.exe");
         if (File.Exists(worker)) video = Process.Start(new ProcessStartInfo(worker) { UseShellExecute = false, CreateNoWindow = true });
         var url = Url;
         info.Text = "Starting " + url;

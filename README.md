@@ -4,15 +4,19 @@ A self-hosted tablet control desk for a single live operator and a standby table
 
 ## Try the tablet dashboard
 
-Download [OneManShow.html](docs/OneManShow.html) using **Download raw file** on GitHub. Open the saved file in a browser with JavaScript enabled. Everything runs locally with simulated inputs and sample images. The standalone file has no live device or multi-tablet connections.
+Download [StageBraid.html](docs/StageBraid.html) using **Download raw file** on GitHub. Open the saved file in a browser with JavaScript enabled. Everything runs locally with simulated inputs and sample images. The standalone file has no live device or multi-tablet connections.
 
 ![Simulator dashboard](docs/dashboard.png)
 
-To regenerate the single-file demo, run `npm ci` and `npm run offline` from `Web`. The Windows build script also regenerates it. The portable repository archive includes the Windows preview in `out/OneManShow-win-x64.zip`. For a source-only checkout, use the build instructions below.
+To regenerate the single-file demo, run `npm ci` and `npm run offline` from `Web`. The Windows build script also regenerates it. The portable repository archive includes the Windows preview in `out/StageBraid-win-x64.zip`. For a source-only checkout, use the build instructions below.
 
 ## Windows quick start
 
-1. Extract the entire Windows x64 ZIP. Run **OneManShow.Tray.exe**. The build is unsigned.
+The installer is `StageBraid-Setup.exe`. It installs the app under `%LOCALAPPDATA%\Programs\StageBraid` and creates a StageBraid Start menu shortcut. The ZIP also works without installation.
+
+**Upgrading from an earlier preview** — Exit the old tray app before starting StageBraid. To keep profiles, device settings and pairings, back up the previous data folder and copy its contents into an empty `%LOCALAPPDATA%\StageBraid` folder under the same Windows account before first launch. Use the old tray’s **Show certificate folder** to locate that data. Keep the database and keys private. The new bridge exports `StageBraid.cer` on LAN startup. The standalone simulator uses new browser storage, so recreate offline layouts after switching files.
+
+1. Extract the entire Windows x64 ZIP. Run **StageBraid.Tray.exe**. The build is unsigned.
 2. Leave **This computer only** and the empty configuration `{}` selected. Click **Apply and restart bridge**, then **Open dashboard**. Local mode binds to http://127.0.0.1:5080. It trusts local clients, so use it only on a trusted workstation.
 3. The amber **Simulator** badge identifies simulated controls. The photographs are local sample images. Tap a camera to make it live. Tap **Direct** to switch to preview-first mode. Select an input, then Cut or Auto (Fade in vMix).
 4. Choose one to four panels in the toolbar, or expand an individual panel. **Edit dashboard** shows all four for arrangement. Move the apps you want into the first positions, pick controls, and use Customize for aliases and widths. Save writes the current layout and switching modes to the bridge. Save as creates a separate profile. Choose saved profiles from the menu next to the logo.
@@ -22,7 +26,7 @@ To regenerate the single-file demo, run `npm ci` and `npm run offline` from `Web
 
 Use a trusted private LAN with client isolation turned off. Wire the production PCs and switcher to the router. Reserve a stable address for the bridge. Allow inbound TCP 8443 on that private interface only. Keep control APIs off the public internet. Other device control protocols may be plaintext.
 
-* Choose the PC's LAN IPv4 address in the tray and restart. Use **Show certificate folder**. Transfer only **OneManShow.cer** from the PC to each tablet using a trusted method. Verify the fingerprint against the original. Keep the **authority.pfx**, pairing files and database private. The CA key is protected with Windows DPAPI for the current account.
+* Choose the PC's LAN IPv4 address in the tray and restart. Use **Show certificate folder**. Transfer only **StageBraid.cer** from the PC to each tablet using a trusted method. Verify the fingerprint against the original. Keep the **authority.pfx**, pairing files and database private. The CA key is protected with Windows DPAPI for the current account.
 * Install the certificate as a trusted CA. On iPadOS install the profile, then enable full trust under General → About → Certificate Trust Settings. On Android use the security settings for installing a CA certificate. Only do this on tablets that you administer. A trusted CA can authenticate other sites. Remove it when decommissioning the bridge.
 * Scan the tray QR or enter the displayed HTTPS URL. Enter a tablet name and the six-digit code. Codes rotate on use and expire after five minutes or eight attempts. Select **New pairing code** if needed. You can save the page to the home screen.
 * Connect the primary tablet first. The first session has control. Additional sessions subscribe read-only. **Take control** requires confirmation and immediately demotes the former controller. A three-second missed heartbeat releases the lease. A backup requires manual takeover. Unsaved edits are local. Reopen a saved profile on the backup after editing on the primary.
@@ -48,7 +52,7 @@ In the tray replace `{}` with a JSON object and restart. **Any configured endpoi
 }
 ```
 
-The tray writes `devices.json` under the current user's LocalApplicationData/OneManShow directory. Command-line options include `--data <folder>`, `--lan <private-ip>`, and `--port <number>`. Each adapter reconnects separately. The server stores dashboard profiles and approved credentials in SQLite. Never publish that folder.
+The tray writes `devices.json` under the current user's LocalApplicationData/StageBraid directory. Command-line options include `--data <folder>`, `--lan <private-ip>`, and `--port <number>`. Each adapter reconnects separately. The server stores dashboard profiles and approved credentials in SQLite. Never publish that folder.
 
 | Integration | Current implementation and prerequisites |
 | --- | --- |
@@ -116,7 +120,7 @@ Use Visual Studio 2022 C++ tools, CMake 3.24+, x64 NDI SDK and runtime, GStreame
 ```powershell
 cmake -S Video -B Video/build -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
 cmake --build Video/build --config Release
-Copy-Item Video/build/Release/OneManShow.Video.exe out/win-x64/
+Copy-Item Video/build/Release/StageBraid.Video.exe out/win-x64/
 ```
 
 The tray launches the worker if installed alongside it. Standalone users start the worker separately. The browser sends the SDP offer through the bridge and receives WebRTC media directly from the PC. Allow private-network UDP for the worker. No audio is captured. The worker requests lower-bandwidth UYVY frames and uses Media Foundation H.264. Confirm encoder support, codecs, NDI format, firewall, resource use and WebRTC negotiation on actual equipment. The optional source is experimental and uncompiled here. Restart the worker if it fails. Check vendor licenses and redistribution rights before shipping any vendor-enabled package.

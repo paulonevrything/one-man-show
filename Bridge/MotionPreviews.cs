@@ -24,7 +24,7 @@ internal sealed class MotionPreviews(Dictionary<string, IMediaAdapter> devices,
     readonly Dictionary<string, Feed> feeds = [];
     readonly ConcurrentDictionary<string,string> routes = new(store.List("video:")
         .ToDictionary(kv => kv.Key, kv => kv.Value!.ToString()));
-    readonly string helper = Path.Combine(AppContext.BaseDirectory, "Capture", "OneManShow.Capture.exe");
+    readonly string helper = Path.Combine(AppContext.BaseDirectory, "Capture", "StageBraid.Capture.exe");
     bool Local(string app) => app is "easy" or "vmix" && File.Exists(helper) &&
         endpoints.TryGetValue(app, out var ep) && (ep.Host is "127.0.0.1" or "::1" ||
         string.Equals(ep.Host, "localhost", StringComparison.OrdinalIgnoreCase) ||
