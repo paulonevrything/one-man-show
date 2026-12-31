@@ -2,7 +2,9 @@
 AppId=StageBraid
 AppName=StageBraid
 SetupIconFile=Tray\StageBraid.ico
-AppVersion=0.1.0
+AppVersion=0.1.1
+VersionInfoVersion=0.1.1.0
+VersionInfoProductTextVersion=0.1.1
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=lowest
