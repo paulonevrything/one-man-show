@@ -2,7 +2,7 @@
 
 ## GitHub Pages
 
-Run `node website/build.mjs --pages` with the Windows ZIP in `out/`, or pass the ZIP path before `--pages`. Publish only the contents of `out/pages/` to the root of the `gh-pages` branch, including `.nojekyll`. The site links directly to the latest GitHub release. Keep the asset names `StageBraid-Setup.exe` and `StageBraid-win-x64.zip` when publishing updates.
+GitHub Pages publishes `/docs` from `main`. Run `node website/build.mjs --pages` with the Windows ZIP in `out/`, or pass the ZIP path before `--pages`. Copy the contents of `out/pages/` into `docs/`, including `.nojekyll`. Review the changes, run `node --test website/pages.test.mjs`, then commit and push to `main`. The site links directly to the latest GitHub release. Keep the asset names `StageBraid-Setup.exe` and `StageBraid-win-x64.zip` when publishing updates.
 
 ## Search and hosting
 
