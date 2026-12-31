@@ -80,7 +80,12 @@ class Tray : Application
     {
         Directory.CreateDirectory(dir);
         window.Content = new ScrollViewer { Content = stack };
-        stack.Children.Add(new TextBlock { Text = "StageBraid", FontSize = 24 });
+        var logo = new BitmapImage(new Uri("pack://application:,,,/StageBraid.ico"));
+        window.Icon = logo;
+        var heading = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
+        heading.Children.Add(new Image { Source = logo, Width = 36, Height = 36, Margin = new Thickness(0, 0, 10, 0) });
+        heading.Children.Add(new TextBlock { Text = "StageBraid", FontSize = 24, FontWeight = FontWeights.SemiBold });
+        stack.Children.Add(heading);
         stack.Children.Add(new TextBlock { Text = "Choose the private network address for tablet access." });
         stack.Children.Add(addresses);
         addresses.Items.Add("This computer only");
@@ -95,7 +100,8 @@ class Tray : Application
         Button("Show certificate folder", () => Process.Start("explorer.exe", dir));
         Button("New pairing code", () => File.WriteAllText(FileAt("pair.request"), ""));
         Button("Revoke all tablets", () => { if (MessageBox.Show("Disconnect all tablets?", "StageBraid", MessageBoxButton.YesNo) == MessageBoxResult.Yes) File.WriteAllText(FileAt("revoke.request"), ""); });
-        var icon = new Forms.NotifyIcon { Icon = System.Drawing.SystemIcons.Application, Visible = true, Text = "StageBraid" };
+        using var stream = GetResourceStream(logo.UriSource).Stream;
+        var icon = new Forms.NotifyIcon { Icon = new System.Drawing.Icon(stream, Forms.SystemInformation.SmallIconSize), Visible = true, Text = "StageBraid" };
         icon.DoubleClick += (_, _) => { window.Show(); window.Activate(); };
         icon.ContextMenuStrip = new Forms.ContextMenuStrip();
         icon.ContextMenuStrip.Items.Add("Settings", null, (_, _) => window.Show());

@@ -46,6 +46,7 @@ for (const [dest, source] of Object.entries({
   "OneManShow.html": "docs/OneManShow.html",
   "dashboard.png": "docs/dashboard.png",
   "brand.svg": "Web/public/brand.svg",
+  "stagebraid-180.png": "Web/public/stagebraid-180.png",
   "stage.jpg": "Web/public/10.jpg",
   "README.md": "README.md",
   "site.css": "website/site.css",

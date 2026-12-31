@@ -1,1 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="#53e3ce"/><path stroke="#09211e" stroke-linecap="round" stroke-width="3.4" d="M9 18v5m5.5-11v17M20 7v26m5.5-19v12M31 17v6"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<title>StageBraid</title>
+<rect width="64" height="64" rx="15" fill="#53e3ce"/>
+<path fill="#082123" fill-rule="evenodd" d="M14 10h22c15 0 20 14 11 22 11 8 5 22-10 22H14L24 44h13a4 4 0 0 0 0-8H25l9-9h3a4 4 0 0 0 0-8H14ZM14 23h15L14 38Z"/>
+</svg>

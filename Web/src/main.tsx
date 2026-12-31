@@ -123,7 +123,7 @@ function App() {
     <>
       <header>
         <div className="brand">
-          <img src="/brand.svg" />
+          <img src="/brand.svg" alt="" />
           StageBraid
         </div>
         <div className="divider" />

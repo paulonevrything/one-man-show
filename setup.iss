@@ -1,6 +1,7 @@
 [Setup]
 AppId=OneManShow
 AppName=StageBraid
+SetupIconFile=Tray\StageBraid.ico
 AppVersion=0.1.0
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
