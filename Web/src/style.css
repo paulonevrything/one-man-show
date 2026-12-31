@@ -252,6 +252,96 @@ h2 {
   height: clamp(60px, 8dvh, 80px);
   flex: none;
 }
+.retry {
+  font-size: 13px;
+  color: var(--mint);
+  background: #233335;
+  gap: 6px;
+}
+.retry svg {
+  width: 16px;
+  height: 16px;
+}
+.retry.compact {
+  min-width: 40px;
+}
+.spinning {
+  animation: spin 0.85s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinning {
+    animation: none;
+  }
+}
+@container (max-width: 530px) {
+  .retry.compact span {
+    display: none;
+  }
+  .panelhead {
+    gap: 6px;
+  }
+}
+@container (max-width: 385px) {
+  .panelhead .appicon,
+  .panelhead .mode svg {
+    display: none;
+  }
+  .panelhead h2 {
+    font-size: 15px;
+  }
+  .panelhead .mode {
+    font-size: 12px;
+    padding: 0 4px;
+  }
+  .panelhead {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 60px;
+  }
+}
+.emptyApps {
+  grid-column: 1 / -1;
+  place-self: center;
+  text-align: center;
+}
+.connectionApp {
+  border-top: 1px solid #353d49;
+  padding: 8px 0;
+}
+.connectionName {
+  font-weight: 600;
+}
+.connectionName small {
+  display: block;
+  margin-top: 3px;
+}
+.connectionApp label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 14px;
+  color: #c4ccda;
+  cursor: pointer;
+}
+.connectionApp input[type="checkbox"] {
+  margin: 0;
+  flex: 0 0 18px;
+  padding: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--mint);
+}
+.connectionApp p {
+  color: #f5b461;
+  margin: 4px 0;
+  font-size: 13px;
+}
 .appicon {
   display: grid;
   place-items: center;
@@ -467,6 +557,189 @@ fieldset {
   flex: 1;
   font-size: 12px;
 }
+.inputs.mixerGrid {
+  grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
+  grid-auto-rows: minmax(145px, 1fr);
+}
+.mixerGrid[data-count="1"] {
+  grid-template-columns: 1fr;
+}
+@container (max-width: 670px) {
+  .mixerGrid[data-count="2"] {
+    grid-template-columns: 1fr;
+  }
+}
+.mixerGrid .input > div {
+  min-height: 0;
+}
+.mixerGrid .input .inputFrame {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #080b10;
+}
+.inputFrame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.mixerGrid .input span {
+  width: 100%;
+  text-align: left;
+  padding: 0 12px;
+  line-height: 32px;
+  font-size: 13px;
+}
+.worshipPreview {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #0c1017;
+  border: 1px solid #323846;
+  border-radius: 12px;
+  overflow: auto;
+}
+.mixerGrid .input .tileMotion {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.tileMotion > img,
+.outputMotion > img {
+  display: none;
+}
+.tileMotion.receiving > img,
+.outputMotion.receiving > img {
+  position: absolute;
+  display: block;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #05070a;
+}
+.outputMotion {
+  flex: 1 0 auto;
+  display: flex;
+  position: relative;
+  flex-direction: column;
+}
+.outputMotion.receiving {
+  flex-basis: 0;
+  min-height: 150px;
+}
+.outputMotion.receiving + .nextSlide {
+  max-height: 34%;
+  overflow: auto;
+  justify-content: flex-start;
+}
+.outputMotion.receiving + .nextSlide .slideCopy {
+  font-size: clamp(14px, 2.7cqw, 18px);
+}
+.sourceSettings {
+  padding: 4px 0 7px;
+  font-size: 14px;
+}
+.sourceSettings summary {
+  color: var(--mint);
+  cursor: pointer;
+  padding: 6px 0;
+}
+.connectionApp .sourceSettings label {
+  display: grid;
+  gap: 6px;
+  padding: 7px 0;
+  min-width: 0;
+}
+.sourceSettings label span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sourceSettings select {
+  width: 100%;
+  max-width: 100%;
+  color: white;
+}
+.connectionApp .sourceSettings p {
+  color: #b8c1d1;
+  margin: 8px 0;
+}
+.presentationName,
+.slideLabel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.presentationName {
+  background: #1e242f;
+  padding: 13px 18px;
+  border-bottom: 1px solid #313947;
+  justify-content: space-between;
+  font-size: clamp(15px, 3.5cqw, 21px);
+}
+.presentationName strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.presentationName small {
+  flex: none;
+}
+.currentSlide,
+.nextSlide {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(14px, 4cqw, 30px);
+  gap: 12px;
+}
+.currentSlide {
+  flex: 1 0 auto;
+}
+.nextSlide {
+  background: #151a23;
+  border-top: 1px solid #303744;
+  flex: 0 0 auto;
+}
+.slideLabel {
+  color: var(--mint);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.3px;
+}
+.slideLabel span {
+  color: #c1c9d7;
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+  border-left: 1px solid #424959;
+  padding-left: 10px;
+}
+.slideCopy {
+  font-size: clamp(17px, 4.35cqw, 34px);
+  font-weight: 550;
+  line-height: 1.48;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  letter-spacing: -0.02em;
+}
+.nextSlide .slideLabel {
+  color: var(--color);
+}
+.nextSlide .slideCopy {
+  color: #c1c9d7;
+  font-size: clamp(14px, 3.25cqw, 23px);
+  font-weight: 450;
+}
 .slide {
   display: flex;
   flex: 1;
@@ -541,6 +814,111 @@ p {
   resize: both;
   padding: 8px 14px 14px;
 }
+.miniOpen svg,
+.miniPort .row > svg {
+  color: #7ebdff;
+}
+aside.miniDialog {
+  width: min(94vw, 1080px);
+  padding: 16px 22px;
+}
+.miniDialog > .row {
+  min-height: 36px;
+}
+.miniTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 12px;
+}
+.miniTools .secondary {
+  min-height: 34px;
+  font-size: 13px;
+}
+.miniOutputs,
+.miniInputs {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.miniInputs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.miniPort {
+  overflow: hidden;
+  min-width: 0;
+  background: #131821;
+  border: 1px solid #343e50;
+  border-radius: 11px;
+}
+.miniPort .row {
+  padding: 0 12px;
+  min-height: 40px;
+  font-size: 14px;
+}
+.miniPort .row button {
+  min-height: 32px;
+  padding: 0 3px;
+}
+.miniPort select {
+  width: calc(100% - 16px);
+  margin: 8px;
+  font-size: 13px;
+  min-height: 36px;
+  padding: 6px;
+}
+.miniScreen {
+  background: #070a10;
+  aspect-ratio: 16/9;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.miniScreen small {
+  padding: 10px;
+  text-align: center;
+}
+.miniScreen .outputMotion {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  justify-content: center;
+  align-items: center;
+}
+.miniPort.onAir {
+  border-color: #fa5063;
+}
+.miniPort.inCue {
+  border-color: #37ce99;
+}
+.miniNote {
+  font-size: 13px;
+  margin: 12px 0 8px;
+}
+.miniFocus {
+  max-width: min(100%, 116dvh);
+  margin: auto;
+}
+@media (max-width: 740px) {
+  .miniInputs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .miniOutputs {
+    grid-template-columns: 1fr;
+  }
+  aside.miniDialog {
+    padding: 10px;
+  }
+  nav .miniOpen svg {
+    display: none;
+  }
+  nav {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 62px;
+  }
+}
 .big {
   inset: 0;
   margin: auto;
@@ -555,6 +933,21 @@ p {
   object-fit: contain;
   background: black;
   max-height: calc(94dvh - 72px);
+}
+.monitor .outputMotion {
+  width: 100%;
+  aspect-ratio: 16/9;
+  max-height: calc(94dvh - 72px);
+  justify-content: center;
+  align-items: center;
+  background: #080c12;
+}
+.monitor .outputMotion:not(.receiving) img {
+  display: none;
+}
+.monitor .outputMotion small {
+  padding: 16px;
+  text-align: center;
 }
 input,
 select {

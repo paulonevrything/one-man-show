@@ -22,12 +22,15 @@ import {
   Layers,
   RefreshCw,
 } from "lucide-react";
-import { Card, images } from "./Panel";
+import { Card, images, Reconnect } from "./Panel";
+import { Motion, VideoSources } from "./Motion";
+import { MiniMonitor } from "./MiniMonitor";
 import {
   initial,
   names,
   connect,
   take,
+  send,
   useBridge,
   notify,
   type Profile,
@@ -49,6 +52,10 @@ function App() {
     pair = useBridge((s) => s.pair);
   const [preview, show] = useState(false);
   const panels = profile.panels;
+  const loaded = useBridge((s) => s.loaded);
+  const availablePanels = panels.filter(
+    (p) => !loaded || loaded.includes(p.id),
+  );
   useEffect(() => {
     if (ready)
       fetch("/api/v1/profiles")
@@ -111,7 +118,7 @@ function App() {
     ? panels
     : focus
       ? panels.filter((p) => p.id === focus)
-      : panels.slice(0, profile.count);
+      : availablePanels.slice(0, profile.count);
   return (
     <>
       <header>
@@ -156,7 +163,14 @@ function App() {
                   key={i}
                   title={i + 1 + " panels"}
                   aria-label={i + 1 + " panels"}
-                  aria-pressed={profile.count === i + 1}
+                  disabled={!edit && i >= availablePanels.length}
+                  aria-pressed={
+                    Math.min(
+                      profile.count,
+                      edit ? panels.length : availablePanels.length,
+                    ) ===
+                    i + 1
+                  }
                   onClick={() => set({ ...profile, count: i + 1 })}
                 >
                   {i === 2 ? (
@@ -192,6 +206,17 @@ function App() {
             </>
           ) : (
             <>
+              {!demo && (
+                <button
+                  className="secondary miniOpen"
+                  onClick={() => {
+                    show(false);
+                    open("ATEM Mini");
+                  }}
+                >
+                  <MonitorPlay /> ATEM<span className="optional"> Mini</span>
+                </button>
+              )}
               <button className="secondary" onClick={() => show(!preview)}>
                 <MonitorPlay />
                 Preview
@@ -219,6 +244,15 @@ function App() {
         <div
           className={"grid count" + visible.length + (edit ? " editing" : "")}
         >
+          {!visible.length && (
+            <div className="emptyApps">
+              <h2>No apps loaded</h2>
+              <p>Connect an app or choose which apps to load at startup.</p>
+              <button className="primary" onClick={() => open("Connections")}>
+                Open Connections
+              </button>
+            </div>
+          )}
           {visible.map((p, i) => (
             <Card
               key={p.id}
@@ -246,7 +280,11 @@ function App() {
       </main>
       {modal && (
         <div className="shade" onClick={() => open("")}>
-          <aside role="dialog" onClick={(e) => e.stopPropagation()}>
+          <aside
+            role="dialog"
+            className={modal === "ATEM Mini" ? "miniDialog" : ""}
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="row">
               <h2>{modal}</h2>
               <span className="spacer" />
@@ -254,7 +292,9 @@ function App() {
                 <X />
               </button>
             </div>
-            {modal === "Profiles" ? (
+            {modal === "ATEM Mini" ? (
+              <MiniMonitor />
+            ) : modal === "Profiles" ? (
               <>
                 {Object.entries({ default: initial(), ...profiles }).map(
                   ([id, p]) => (
@@ -274,7 +314,7 @@ function App() {
                 )}
               </>
             ) : (
-              <Connections />
+              <Connections mini={() => open("ATEM Mini")} />
             )}
           </aside>
         </div>
@@ -317,35 +357,115 @@ function Pair() {
     </div>
   );
 }
-function Connections() {
-  const { devices, demo, active } = useBridge();
+function Connections({ mini }: { mini: () => void }) {
+  const { devices, demo, active, ready, loaded, startup, pending } =
+    useBridge();
   return (
     <>
       <p>
         {demo
           ? "Simulator · Sample images and controls. No production devices are connected."
-          : "Production · Configure hosts in the Windows bridge."}
+          : "Startup choices are saved automatically and apply the next time the bridge starts. Connecting now won’t change them."}
       </p>
       {Object.values(devices).map((d) => (
-        <div className="row" key={d.id}>
-          <i className={"dot " + (d.status === "Connected" ? "green" : "")} />
-          {names[d.id]}
-          <span className="spacer" />
-          <small>{d.status}</small>
+        <div className="connectionApp" key={d.id}>
+          <div className="row">
+            <i className={"dot " + (d.status === "Connected" ? "green" : "")} />
+            <div className="connectionName">
+              {names[d.id]}
+              <small>
+                {!ready
+                  ? "Bridge offline"
+                  : demo
+                    ? d.status
+                    : startup[d.id] === undefined
+                      ? "Not configured"
+                      : !loaded?.includes(d.id)
+                        ? "Not loaded"
+                        : d.status}
+              </small>
+            </div>
+            <span className="spacer" />
+            {!demo && <Reconnect id={d.id} />}
+          </div>
+          {!demo && startup[d.id] !== undefined && (
+            <label>
+              <input
+                type="checkbox"
+                aria-label={"Load " + names[d.id] + " on startup"}
+                disabled={
+                  !ready ||
+                  !active ||
+                  Object.values(pending).includes(d.id + "startup")
+                }
+                checked={!!startup[d.id]}
+                onChange={(e) =>
+                  send(d.id, "startup", e.target.checked ? "on" : "off")
+                }
+              />
+              Load on startup
+            </label>
+          )}
+          {d.id === "easy" && d.status === "Pairing" && (
+            <p>Approve One Man Show in EasyWorship’s Remote menu.</p>
+          )}
+          {!demo && d.status === "Connected" && <VideoSources device={d} />}
+          {!demo && d.id === "atem" && (
+            <button className="secondary" onClick={mini}>
+              <MonitorPlay />
+              ATEM Mini video
+            </button>
+          )}
         </div>
       ))}
+      {!demo && Object.keys(startup).length < 4 && (
+        <p>Configure other apps in the Windows bridge.</p>
+      )}
       <p>
         {active ? "Active controller" : "Read-only backup"} · {location.host}
       </p>
       <button className="secondary" onClick={() => location.reload()}>
         <RefreshCw />
-        Reconnect
+        Reload dashboard
       </button>
     </>
   );
 }
 function Monitor({ close }: { close: () => void }) {
   const { devices, demo, active } = useBridge();
+  const [assigned, setAssigned] = useState<string[]>([]);
+  const panels: { app: Id | "mini"; id: string; label: string }[] = [];
+  if (!demo) {
+    for (const id of assigned) {
+      panels.push({
+        app: "mini",
+        id,
+        label:
+          "ATEM Mini · " +
+          (id === "program"
+            ? "Program"
+            : id === "monitor"
+              ? "Monitor"
+              : "HDMI " + id),
+      });
+    }
+    for (const app of ["atem", "vmix", "easy", "free"] as Id[]) {
+      const device = devices[app];
+      if (device?.status !== "Connected") continue;
+      if (device.inputs)
+        for (const input of device.inputs)
+          panels.push({
+            app,
+            id: input.id,
+            label: names[app] + " · " + input.name,
+          });
+      else panels.push({ app, id: app, label: names[app] });
+    }
+  }
+  const [selection, selectPanel] = useState("");
+  const selected =
+    panels.find((p) => p.app + ":" + p.id === selection) ??
+    (selection === "worker" ? undefined : panels[0]);
   const [big, expand] = useState(false);
   const [sources, list] = useState<string[]>(
     demo ? ["ATEM Program", "vMix Program", "EasyWorship", "FreeShow"] : [],
@@ -354,6 +474,17 @@ function Monitor({ close }: { close: () => void }) {
   const [error, report] = useState("");
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
+    if (!demo)
+      fetch("/api/v1/video")
+        .then((r) => r.json())
+        .then(({ routes }) => {
+          setAssigned(
+            ["program", "monitor", "1", "2", "3", "4"].filter(
+              (id) => routes["mini:" + id],
+            ),
+          );
+        })
+        .catch(() => {});
     if (!demo)
       fetch("/api/v1/ndi/sources")
         .then(async (r) => {
@@ -366,7 +497,7 @@ function Monitor({ close }: { close: () => void }) {
         .catch(() => report("NDI worker unavailable"));
   }, []);
   useEffect(() => {
-    if (demo || !source || !active) return;
+    if (demo || selected || !source || !active) return;
     const pc = new RTCPeerConnection({ iceServers: [] });
     pc.addTransceiver("video", { direction: "recvonly" });
     pc.ontrack = (e) => {
@@ -399,7 +530,7 @@ function Monitor({ close }: { close: () => void }) {
     }
     start().catch(() => report("Preview unavailable"));
     return () => pc.close();
-  }, [source, active]);
+  }, [source, active, !!selected]);
   const id = source.startsWith("ATEM") ? "atem" : "vmix";
   return (
     <aside className={"monitor " + (big ? "big" : "")}>
@@ -407,11 +538,26 @@ function Monitor({ close }: { close: () => void }) {
         <MonitorPlay />
         <select
           aria-label="Preview source"
-          value={source}
-          onChange={(e) => choose(e.target.value)}
+          value={
+            selected ? selected.app + ":" + selected.id : "worker:" + source
+          }
+          onChange={(e) => {
+            const key = e.target.value;
+            if (key.startsWith("worker:")) {
+              selectPanel("worker");
+              choose(key.slice(7));
+            } else selectPanel(key);
+          }}
         >
+          {panels.map((p) => (
+            <option key={p.app + ":" + p.id} value={p.app + ":" + p.id}>
+              {p.label}
+            </option>
+          ))}
           {sources.map((s) => (
-            <option key={s}>{s}</option>
+            <option key={s} value={"worker:" + s}>
+              {s}
+            </option>
           ))}
         </select>
         <button onClick={() => expand(!big)}>
@@ -433,6 +579,15 @@ function Monitor({ close }: { close: () => void }) {
             ".jpg"
           }
         />
+      ) : selected ? (
+        <Motion
+          key={selected.app + ":" + selected.id}
+          app={selected.app}
+          id={selected.id}
+          output
+        >
+          <small>Waiting for video. Check the source in Connections.</small>
+        </Motion>
       ) : error || !active ? (
         <p>{error || "Only the active controller can start video."}</p>
       ) : (

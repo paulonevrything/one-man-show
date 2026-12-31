@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Motion } from "./Motion";
 import {
   ChevronRight,
   ChevronLeft,
@@ -20,6 +21,7 @@ import {
   CircleDot,
   Check,
   Search,
+  RefreshCw,
 } from "lucide-react";
 import {
   labels,
@@ -28,7 +30,42 @@ import {
   useBridge,
   type Panel,
   type Device,
+  type Id,
 } from "./store";
+export function Reconnect({
+  id,
+  compact = false,
+}: {
+  id: Id;
+  compact?: boolean;
+}) {
+  const { active, ready, loaded, startup, pending } = useBridge();
+  const [busy, setBusy] = useState(false);
+  if (startup[id] === undefined) return null;
+  const action = loaded?.includes(id) ? "Reconnect" : "Connect";
+  const label = action + " " + names[id];
+  return (
+    <button
+      className={"retry" + (compact ? " compact" : "")}
+      title={label}
+      aria-label={label}
+      disabled={
+        !active ||
+        !ready ||
+        busy ||
+        Object.values(pending).includes(id + "reconnect")
+      }
+      onClick={() => {
+        send(id, "reconnect");
+        setBusy(true);
+        window.setTimeout(() => setBusy(false), 1200);
+      }}
+    >
+      <RefreshCw className={busy ? "spinning" : ""} />
+      <span>{busy ? "Connecting…" : action}</span>
+    </button>
+  );
+}
 export const images = { atem: [10, 9, 11, 7], vmix: [10, 1, 2, 12] };
 export function Card({
   p,
@@ -174,6 +211,7 @@ export function Card({
         <i title={d?.status} className={"dot " + (ok ? "green" : "")} />
         {!ok && <small>{d?.status || "Connecting"}</small>}
         <span className="spacer" />
+        {!edit && !demo && <Reconnect id={p.id} compact />}
         {edit ? (
           <>
             <button
@@ -203,7 +241,7 @@ export function Card({
                 {p.preview ? "Preview first" : "Direct"}
               </button>
             )}
-            {d?.slide != null && (
+            {d?.slide != null && demo && (
               <small>
                 Slide {d.slide}
                 {d.total ? " / " + d.total : ""}
@@ -314,6 +352,8 @@ export function Card({
         <fieldset disabled={disabled || !ok}>
           {switcher ? (
             p.controls.includes("inputs") && <Inputs p={p} d={d} demo={demo} />
+          ) : !demo && (p.id === "easy" || p.id === "free") && ok && d ? (
+            <SlidePreview d={d} />
           ) : (
             <div
               className="slide"
@@ -334,10 +374,19 @@ export function Card({
                     ? "Black screen"
                     : d?.clear
                       ? "Cleared"
-                      : d?.title || "Slide feedback unavailable"
-                  : "Waiting for connection"}
+                      : d?.title || names[p.id] + " connected"
+                  : d?.status === "Pairing"
+                    ? "Waiting for approval"
+                    : "Waiting for connection"}
               </strong>
-              {ok && !d?.clear && !d?.black && <span>{d?.text}</span>}
+              {ok && !d?.clear && !d?.black && (
+                <span>
+                  {d?.text || (!d?.title && "Slide preview unavailable")}
+                </span>
+              )}
+              {d?.status === "Pairing" && p.id === "easy" && (
+                <span>Approve One Man Show in EasyWorship’s Remote menu.</span>
+              )}
             </div>
           )}
           <div className="actions">
@@ -348,9 +397,139 @@ export function Card({
     </section>
   );
 }
-function Inputs({ p, d, demo }: { p: Panel; d?: Device; demo: boolean }) {
+function SlidePreview({ d }: { d: Device }) {
+  const overlay = d.black
+    ? "Black screen"
+    : d.logo
+      ? "Logo"
+      : d.clear
+        ? "Cleared"
+        : "";
   return (
-    <div className="inputs">
+    <div className="worshipPreview">
+      <div className="presentationName">
+        <strong>{d.title || names[d.id]}</strong>
+        {d.slide && (
+          <small>
+            Slide {d.slide}
+            {d.total ? " of " + d.total : ""}
+          </small>
+        )}
+      </div>
+      <Motion app={d.id} id={d.id} output>
+        <div className="currentSlide">
+          <div className="slideLabel">
+            {overlay || "Live"}
+            {d.section && !overlay && <span>{d.section}</span>}
+          </div>
+          <div className="slideCopy" aria-live="polite">
+            {overlay ||
+              d.text ||
+              d.section ||
+              (d.slide ? "No slide text" : "Waiting for a live slide")}
+          </div>
+        </div>
+      </Motion>
+      {(d.nextText || d.nextSection) && (
+        <div className="nextSlide">
+          <div className="slideLabel">
+            Next <span>{d.nextSection}</span>
+          </div>
+          {d.nextText && <div className="slideCopy">{d.nextText}</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function InputPreview({ id, kind }: { id: string; kind?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [frame, show] = useState("");
+  const [failed, fail] = useState(false);
+  const ready = useBridge((s) => s.ready);
+  useEffect(() => {
+    if (!ready) {
+      show("");
+      return;
+    }
+    let timer = 0,
+      visible = false,
+      stopped = false,
+      url = "",
+      tag = "";
+    let request: AbortController | undefined;
+    async function update() {
+      if (stopped || !visible || document.hidden || request) return;
+      request = new AbortController();
+      let delay = kind === "Image" ? 4000 : 500;
+      try {
+        const res = await fetch(
+          "/api/v1/vmix/preview/" + encodeURIComponent(id),
+          {
+            signal: request.signal,
+            cache: "no-store",
+            headers: tag ? { "If-None-Match": tag } : {},
+          },
+        );
+        if (res.status === 304) return;
+        if (!res.ok || res.headers.get("content-type") !== "image/jpeg")
+          throw Error();
+        const blob = await res.blob();
+        if (stopped) return;
+        tag = res.headers.get("etag") || "";
+        if (url) URL.revokeObjectURL(url);
+        url = URL.createObjectURL(blob);
+        show(url);
+        fail(false);
+      } catch {
+        if (!stopped) {
+          show("");
+          fail(true);
+          tag = "";
+          delay = 4000;
+        }
+      } finally {
+        request = undefined;
+        if (!stopped && visible && !document.hidden)
+          timer = window.setTimeout(update, delay);
+      }
+    }
+    function refresh() {
+      clearTimeout(timer);
+      void update();
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      refresh();
+    });
+    observer.observe(ref.current!);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      request?.abort();
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", refresh);
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [id, kind, ready]);
+  return (
+    <div ref={ref} className="inputFrame">
+      {frame ? (
+        <img src={frame} alt="" draggable={false} />
+      ) : (
+        <small>{failed ? "Preview unavailable" : "Loading preview…"}</small>
+      )}
+    </div>
+  );
+}
+function Inputs({ p, d, demo }: { p: Panel; d?: Device; demo: boolean }) {
+  const realMixer = !demo && (p.id === "vmix" || p.id === "atem");
+  return (
+    <div
+      className={"inputs" + (realMixer ? " mixerGrid" : "")}
+      data-count={d?.inputs?.length}
+    >
       {d?.inputs?.map((i, n) => {
         const live = d.program === i.id,
           prev = d.preview === i.id;
@@ -370,6 +549,15 @@ function Inputs({ p, d, demo }: { p: Panel; d?: Device; demo: boolean }) {
                   : {}
               }
             >
+              {realMixer && (
+                <Motion app={p.id} id={i.id}>
+                  {p.id === "vmix" ? (
+                    <InputPreview id={i.id} kind={i.kind} />
+                  ) : (
+                    <small>Assign NDI in Connections</small>
+                  )}
+                </Motion>
+              )}
               <b>{n + 1}</b>
               {(live || prev) && <em>{live ? "LIVE" : "PVW"}</em>}
             </div>

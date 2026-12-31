@@ -11,13 +11,17 @@ export type Device = {
   id: Id;
   status: string;
   controls: string[];
-  inputs?: { id: string; name: string }[];
+  inputs?: { id: string; name: string; kind?: string }[];
   program?: string;
   preview?: string;
   recording?: boolean;
   streaming?: boolean;
   listening?: boolean;
   title?: string;
+  section?: string;
+  nextSection?: string;
+  nextText?: string;
+  logo?: boolean;
   slide?: number;
   total?: number;
   text?: string;
@@ -71,6 +75,8 @@ export function initial(): Profile {
   };
 }
 type Connection = {
+  startup: Partial<Record<Id, boolean>>;
+  loaded?: Id[];
   devices: Partial<Record<Id, Device>>;
   ready: boolean;
   active: boolean;
@@ -81,6 +87,7 @@ type Connection = {
   pending: Record<string, string>;
 };
 export const useBridge = create<Connection>(() => ({
+  startup: {},
   devices: {},
   ready: false,
   active: false,
@@ -136,10 +143,13 @@ export async function connect() {
     const m = JSON.parse(e.data);
     if (m.type === "snapshot")
       set({
+        startup: {},
+        loaded: undefined,
         ready: true,
         demo: m.demo,
         devices: Object.fromEntries(m.devices.map((d: Device) => [d.id, d])),
       });
+    if (m.type === "connections") set({ startup: m.startup, loaded: m.loaded });
     if (m.type === "role") set({ active: m.active, available: m.available });
     if (m.type === "delta")
       set((s) => ({ devices: { ...s.devices, [m.device.id]: m.device } }));
