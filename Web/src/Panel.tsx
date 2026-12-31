@@ -415,7 +415,7 @@ export function Card({
             p.id === "easy" && scheduleOpen ? (
               <div className="scheduleView">
                 <SlidePreview d={d} />
-                <Schedule d={d} />
+                <Schedule key={d.scheduleRevision} d={d} />
               </div>
             ) : (
               <SlidePreview d={d} />
@@ -465,6 +465,82 @@ export function Card({
 }
 function Schedule({ d }: { d: Device }) {
   const items = d.schedule;
+  const [item, openItem] = useState("");
+  const [selected, select] = useState("");
+  const busy = useBridge((s) =>
+    Object.values(s.pending).some(
+      (k) => k === "easybrowseSlides" || k === "easytakeSlide",
+    ),
+  );
+  const current = items?.find((entry) => String(entry.id) === item);
+  const slides = d.browsing?.item === item ? d.browsing.slides : undefined;
+  const index =
+    slides?.findIndex((slide) => slide.id === selected && slide.ready) ?? -1;
+  if (current)
+    return (
+      <section className="scheduleList" aria-label="Scheduled slides">
+        <div className="row">
+          <button className="mode" onClick={() => openItem("")}>
+            <ChevronLeft />
+            Schedule
+          </button>
+          <strong>{current.title || "Slides"}</strong>
+          <button
+            aria-label="Refresh slides"
+            disabled={busy}
+            onClick={() => {
+              select("");
+              send("easy", "browseSlides", item);
+            }}
+          >
+            <RefreshCw />
+          </button>
+        </div>
+        {!slides ? (
+          <small>Loading slides…</small>
+        ) : !slides.length ? (
+          <small>No slides in this item</small>
+        ) : (
+          <ol className="slideChoices">
+            {slides.map((slide, n) => (
+              <li key={slide.id}>
+                <button
+                  aria-pressed={selected === slide.id}
+                  disabled={!slide.ready}
+                  onClick={() => select(slide.id)}
+                >
+                  <strong>
+                    {n + 1} · {slide.title || "Slide " + (n + 1)}
+                  </strong>
+                  <span>
+                    {slide.ready
+                      ? slide.text || "No text supplied"
+                      : "Loading…"}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
+        <button
+          className="sendSlide"
+          disabled={index < 0 || busy}
+          onClick={() => {
+            send(
+              "easy",
+              "takeSlide",
+              [d.scheduleRevision, item, selected].join(":"),
+            );
+            select("");
+          }}
+        >
+          {index < 0 ? "Select a slide" : "Send slide " + (index + 1) + " live"}
+        </button>
+        {(d.black || d.clear || d.logo) && (
+          <small>Sending live also clears Black, Clear and Logo.</small>
+        )}
+      </section>
+    );
   const match =
     d.title && items?.filter((item) => item.title === d.title).length === 1
       ? d.title
@@ -483,16 +559,28 @@ function Schedule({ d }: { d: Device }) {
               key={item.id}
               className={match && item.title === match ? "matchingTitle" : ""}
             >
-              <small>{index + 1}</small>
-              <div>
-                {item.title || "Item " + (index + 1)}
-                {match && item.title === match && (
-                  <small>Matches live title</small>
-                )}
-              </div>
-              <small>
-                {item.slides} {item.slides === 1 ? "slide" : "slides"}
-              </small>
+              <button
+                className="openItem"
+                disabled={busy}
+                onClick={() => {
+                  const id = String(item.id);
+                  select("");
+                  openItem(id);
+                  send("easy", "browseSlides", id);
+                }}
+              >
+                <small>{index + 1}</small>
+                <div>
+                  {item.title || "Item " + (index + 1)}
+                  {match && item.title === match && (
+                    <small>Matches live title</small>
+                  )}
+                </div>
+                <small>
+                  {item.slides} {item.slides === 1 ? "slide" : "slides"}
+                </small>
+                <ChevronRight />
+              </button>
             </li>
           ))}
         </ol>
